@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "ShowcaseApp": {
+      "title": "ShowcaseApp",
+      "description": "Publicly visible family software artifact displayed in the visitor showcase (/showcase). Strictly excludes private operational metadata and PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Stable URL-safe slug identifier for the project."
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Chronological catalog number (e.g., 01, 02, 03)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the application."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Short uppercase archival category tag."
+        },
+        "filterGroup": {
+          "type": "string",
+          "enum": ["웹 앱", "Windows 앱", "주니어 빌더"],
+          "description": "Primary catalog filter group."
+        },
+        "builder": {
+          "type": "string",
+          "enum": [
+            "수석 빌더 (Lead Builder)",
+            "주니어 빌더 (Junior Builder)",
+            "함께 제작 (Lead & Junior)"
+          ],
+          "description": "Builder role label."
+        },
+        "creator": {
+          "type": "string",
+          "enum": ["me", "junior", "together"],
+          "description": "Normalized creator identifier used for Junior Builder filtering."
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Application form factor description."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Current operational status text."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["study", "market", "zami", "pdf", "edu", "family"],
+          "description": "Card visual theme key."
+        },
+        "visualLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Short specimen label."
+        },
+        "visualCaption": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Short visual subtitle."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500,
+          "description": "One-paragraph overview of the project."
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 2500,
+          "description": "Why the family built this tool."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to 10 key feature highlights."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 12 topic hashtags."
+        },
+        "tools": {
+          "type": "array",
+          "description": "Up to 15 AI and engineering tools used."
+        },
+        "link": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Confirmed public URL."
+        },
+        "pendingUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional secondary or alias URL."
+        },
+        "linkNote": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Fallback note when public URL is omitted."
+        },
+        "startedAt": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Creation date string (YYYY.MM.DD)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Last modified date string (YYYY.MM.DD)."
+        },
+        "screenshots": {
+          "type": "array",
+          "description": "Up to 20 screenshot records."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the creator/owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial creation."
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest sync."
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "name",
+        "filterGroup",
+        "builder",
+        "creator",
+        "theme",
+        "summary",
+        "purpose",
+        "ownerUid",
+        "createdAt",
+        "syncedAt"
+      ]
+    },
+    "PrivateApp": {
+      "title": "PrivateApp",
+      "description": "Private management record (/apps) accessible only to authenticated admin/owner. Contains deployment platform, account emails, phone numbers, repository IDs, and architecture notes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "filterGroup": {
+          "type": "string",
+          "enum": ["웹 앱", "Windows 앱", "주니어 빌더"]
+        },
+        "builder": {
+          "type": "string",
+          "enum": [
+            "수석 빌더 (Lead Builder)",
+            "주니어 빌더 (Junior Builder)",
+            "함께 제작 (Lead & Junior)"
+          ]
+        },
+        "creator": {
+          "type": "string",
+          "enum": ["me", "junior", "together"]
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["study", "market", "zami", "pdf", "edu", "family"]
+        },
+        "visualLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "visualCaption": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "tags": {
+          "type": "array"
+        },
+        "tools": {
+          "type": "array"
+        },
+        "link": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "pendingUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "linkNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "startedAt": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "screenshots": {
+          "type": "array"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "publishPlatform": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Deployment/publishing platform (e.g., AI Studio, Vercel, Firebase Hosting, GitHub Pages, 로컬 빌드 (Windows), 내부 테스트)."
+        },
+        "aiStudioAccount": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Private AI Studio Google account email associated with creating/publishing the app."
+        },
+        "githubAccount": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Private GitHub account email or username."
+        },
+        "vercelAccount": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Private Vercel account email."
+        },
+        "firebaseAccount": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Private Firebase console Google account email."
+        },
+        "googleAccount": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Legacy/general private Google account email associated with the app."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Private phone number or alert contact."
+        },
+        "githubRepo": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Private GitHub ID or repository slug."
+        },
+        "vercelProject": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Private Vercel project ID or slug."
+        },
+        "firebaseProjectId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Private Firebase project ID."
+        },
+        "architectureNote": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Private architecture and maintenance notes."
+        },
+        "safetyOrCheckNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Private pre-publish safety checklist note."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether this app is mirrored to the public /showcase collection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "name",
+        "filterGroup",
+        "builder",
+        "creator",
+        "theme",
+        "summary",
+        "purpose",
+        "ownerUid",
+        "isPublished",
+        "createdAt",
+        "syncedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin allowlist entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/showcase/{appId}": {
+      "schema": {
+        "$ref": "#/entities/ShowcaseApp"
+      },
+      "description": "Public visitor-facing catalog of published family apps. Read-only for visitors; atomically synced by verified admin via writeBatch."
+    },
+    "/apps/{appId}": {
+      "schema": {
+        "$ref": "#/entities/PrivateApp"
+      },
+      "description": "Private management console records containing deployment platform, account emails, phone numbers, GitHub/Vercel/Firebase IDs, and architecture notes."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Trusted administrator UIDs."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix 메이커 워크스페이스 — 공부통장 · 최저가 트래커 · 자미두수",
+  "description": "솔 \u0026 다예 공부통장 실시간 관제, 4대 채널 마트 최저가 단가 비교 및 AI 전단지 스캔, 전통 자미두수 12궁 명반 생성을 통합 제공하는 개인 메이커 유틸리티 워크스페이스",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

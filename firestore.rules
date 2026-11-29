@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerified() && request.auth.token.email == 'jjong1982@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() ||
+        (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isNearRequestTime(ts) {
+      return ts is timestamp &&
+        ts >= request.time - duration.value(5, 'm') &&
+        ts <= request.time + duration.value(5, 'm');
+    }
+
+    function isReqStr(data, field, minLen, maxLen) {
+      return (field in data) &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isStrList(data, field, maxItems) {
+      return !(field in data) ||
+        (data[field] is list &&
+          data[field].size() <= maxItems &&
+          (data[field].size() == 0 || data[field][0] is string));
+    }
+
+    function isScreenshotsList(data) {
+      return !('screenshots' in data) ||
+        (data.screenshots is list &&
+          data.screenshots.size() <= 20 &&
+          (data.screenshots.size() == 0 ||
+            (data.screenshots[0] is map &&
+              data.screenshots[0].id is string &&
+              data.screenshots[0].id.size() <= 128 &&
+              data.screenshots[0].dataUrl is string &&
+              data.screenshots[0].dataUrl.size() <= 700000)));
+    }
+
+    // Shared field validation for public showcase fields (strictly NO PII or private fields)
+    function hasValidSharedFields(data, appId) {
+      return isReqStr(data, 'id', 1, 128) &&
+        data.id == appId &&
+        data.id.matches('^[a-zA-Z0-9_-]+$') &&
+        isReqStr(data, 'number', 1, 16) &&
+        isReqStr(data, 'name', 1, 120) &&
+        isOptStr(data, 'category', 60) &&
+        ('filterGroup' in data) &&
+        data.filterGroup in ['웹 앱', 'Windows 앱', '주니어 빌더'] &&
+        ('builder' in data) &&
+        data.builder in [
+          '수석 빌더 (Lead Builder)',
+          '주니어 빌더 (Junior Builder)',
+          '함께 제작 (Lead & Junior)'
+        ] &&
+        ('creator' in data) &&
+        data.creator in ['me', 'junior', 'together'] &&
+        isOptStr(data, 'type', 80) &&
+        isOptStr(data, 'status', 100) &&
+        ('theme' in data) &&
+        data.theme in ['study', 'market', 'zami', 'pdf', 'edu', 'family'] &&
+        isOptStr(data, 'visualLabel', 80) &&
+        isOptStr(data, 'visualCaption', 160) &&
+        isReqStr(data, 'summary', 1, 2500) &&
+        isReqStr(data, 'purpose', 0, 2500) &&
+        isStrList(data, 'highlights', 10) &&
+        isStrList(data, 'tags', 12) &&
+        isStrList(data, 'tools', 15) &&
+        isOptStr(data, 'link', 500) &&
+        isOptStr(data, 'pendingUrl', 500) &&
+        isOptStr(data, 'linkNote', 200) &&
+        isOptStr(data, 'startedAt', 30) &&
+        isOptStr(data, 'updatedAt', 30) &&
+        isScreenshotsList(data) &&
+        isReqStr(data, 'ownerUid', 1, 128) &&
+        ('createdAt' in data) && data.createdAt is timestamp &&
+        ('syncedAt' in data) && data.syncedAt is timestamp;
+    }
+
+    function isValidShowcaseApp(data, appId) {
+      return data.keys().hasAll([
+          'id', 'number', 'name', 'filterGroup', 'builder', 'creator',
+          'theme', 'summary', 'purpose', 'ownerUid', 'createdAt', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
+          'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
+          'purpose', 'highlights', 'tags', 'tools', 'link', 'pendingUrl', 'linkNote',
+          'startedAt', 'updatedAt', 'screenshots', 'ownerUid', 'createdAt', 'syncedAt'
+        ]) &&
+        hasValidSharedFields(data, appId);
+    }
+
+    function isValidPrivateApp(data, appId) {
+      return data.keys().hasAll([
+          'id', 'number', 'name', 'filterGroup', 'builder', 'creator',
+          'theme', 'summary', 'purpose', 'ownerUid', 'isPublished', 'createdAt', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
+          'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
+          'purpose', 'highlights', 'tags', 'tools', 'link', 'pendingUrl', 'linkNote',
+          'startedAt', 'updatedAt', 'screenshots', 'ownerUid',
+          'publishPlatform', 'aiStudioAccount', 'githubAccount', 'vercelAccount', 'firebaseAccount',
+          'googleAccount', 'phoneNumber', 'githubRepo',
+          'vercelProject', 'firebaseProjectId', 'architectureNote', 'safetyOrCheckNote',
+          'isPublished', 'createdAt', 'syncedAt'
+        ]) &&
+        hasValidSharedFields(data, appId) &&
+        isOptStr(data, 'publishPlatform', 80) &&
+        isOptStr(data, 'aiStudioAccount', 120) &&
+        isOptStr(data, 'githubAccount', 120) &&
+        isOptStr(data, 'vercelAccount', 120) &&
+        isOptStr(data, 'firebaseAccount', 120) &&
+        isOptStr(data, 'googleAccount', 120) &&
+        isOptStr(data, 'phoneNumber', 40) &&
+        isOptStr(data, 'githubRepo', 160) &&
+        isOptStr(data, 'vercelProject', 160) &&
+        isOptStr(data, 'firebaseProjectId', 128) &&
+        isOptStr(data, 'architectureNote', 4000) &&
+        isOptStr(data, 'safetyOrCheckNote', 500) &&
+        ('isPublished' in data) && data.isPublished is bool;
+    }
+
+    // --- Collection: /showcase (Public Visitor Exhibition, NO PII) ---
+    match /showcase/{appId} {
+      allow get: if isValidId(appId);
+      allow list: if true;
+
+      allow create: if isValidId(appId) &&
+        isAdmin() &&
+        isValidShowcaseApp(incoming(), appId) &&
+        incoming().ownerUid == request.auth.uid &&
+        isNearRequestTime(incoming().createdAt) &&
+        isNearRequestTime(incoming().syncedAt) &&
+        (exists(/databases/$(database)/documents/apps/$(appId)) ||
+          existsAfter(/databases/$(database)/documents/apps/$(appId)));
+
+      allow update: if isValidId(appId) &&
+        isAdmin() &&
+        isValidShowcaseApp(incoming(), appId) &&
+        (!('ownerUid' in existing()) || !(existing().ownerUid is string) || existing().ownerUid == '' || incoming().ownerUid == existing().ownerUid) &&
+        (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) &&
+        isNearRequestTime(incoming().syncedAt) &&
+        incoming().diff(existing()).addedKeys().hasOnly([
+          'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
+          'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
+          'purpose', 'highlights', 'tags', 'tools', 'link', 'pendingUrl', 'linkNote',
+          'startedAt', 'updatedAt', 'screenshots', 'ownerUid', 'createdAt', 'syncedAt'
+        ]) &&
+        incoming().diff(existing()).changedKeys().hasOnly([
+          'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
+          'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
+          'purpose', 'highlights', 'tags', 'tools', 'link', 'pendingUrl', 'linkNote',
+          'startedAt', 'updatedAt', 'screenshots', 'ownerUid', 'createdAt', 'syncedAt'
+        ]) &&
+        (exists(/databases/$(database)/documents/apps/$(appId)) ||
+          existsAfter(/databases/$(database)/documents/apps/$(appId)));
+
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // --- Collection: /apps (Private Integrated Management Console Only) ---
+    match /apps/{appId} {
+      allow get: if isValidId(appId) &&
+        (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+
+      allow list: if isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidId(appId) &&
+        isAdmin() &&
+        isValidPrivateApp(incoming(), appId) &&
+        incoming().ownerUid == request.auth.uid &&
+        isNearRequestTime(incoming().createdAt) &&
+        isNearRequestTime(incoming().syncedAt);
+
+      allow update: if isValidId(appId) &&
+        isAdmin() &&
+        isValidPrivateApp(incoming(), appId) &&
+        (!('ownerUid' in existing()) || !(existing().ownerUid is string) || existing().ownerUid == '' || incoming().ownerUid == existing().ownerUid) &&
+        (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) &&
+        isNearRequestTime(incoming().syncedAt) &&
+        incoming().diff(existing()).addedKeys().hasOnly([
+          'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
+          'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
+          'purpose', 'highlights', 'tags', 'tools', 'link', 'pendingUrl', 'linkNote',
+          'startedAt', 'updatedAt', 'screenshots', 'ownerUid',
+          'publishPlatform', 'aiStudioAccount', 'githubAccount', 'vercelAccount', 'firebaseAccount',
+          'googleAccount', 'phoneNumber', 'githubRepo',
+          'vercelProject', 'firebaseProjectId', 'architectureNote', 'safetyOrCheckNote',
+          'isPublished', 'createdAt', 'syncedAt'
+        ]) &&
+        incoming().diff(existing()).changedKeys().hasOnly([
+          'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
+          'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
+          'purpose', 'highlights', 'tags', 'tools', 'link', 'pendingUrl', 'linkNote',
+          'startedAt', 'updatedAt', 'screenshots', 'ownerUid',
+          'publishPlatform', 'aiStudioAccount', 'githubAccount', 'vercelAccount', 'firebaseAccount',
+          'googleAccount', 'phoneNumber', 'githubRepo',
+          'vercelProject', 'firebaseProjectId', 'architectureNote', 'safetyOrCheckNote',
+          'isPublished', 'createdAt', 'syncedAt'
+        ]);
+
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // --- Collection: /admins (Managed Exclusively by Super Admin) ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidId(userId) &&
+        isSuperAdmin() &&
+        incoming().keys().hasAll(['email', 'role']) &&
+        incoming().keys().hasOnly(['email', 'role']) &&
+        isReqStr(incoming(), 'email', 3, 120) &&
+        incoming().role == 'admin';
+      allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+  }
+}

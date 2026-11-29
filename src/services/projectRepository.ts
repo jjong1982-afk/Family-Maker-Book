@@ -1,0 +1,863 @@
+import { User } from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  Unsubscribe,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  BuilderRole,
+  INITIAL_PROJECTS,
+  inferCreator,
+  LOCAL_STORAGE_RECOVERY_KEY,
+  ManagedProject,
+  normalizeScreenshots,
+  PortfolioProject,
+  ProjectFilterGroup,
+  ProjectTheme,
+  sanitizeProjectId,
+  sortProjectsChronologically,
+  toPrivateAppPayload,
+  toShowcasePayload,
+} from '../data/projects';
+import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../lib/firebase';
+
+export function isAdminUser(user: User | null): boolean {
+  if (!user) return false;
+  return Boolean(user.emailVerified && user.email === ADMIN_EMAIL);
+}
+
+function normalizeFilterGroup(raw: unknown): ProjectFilterGroup {
+  if (raw === 'Windows 앱' || raw === '주니어 빌더' || raw === '웹 앱') return raw;
+  return '웹 앱';
+}
+
+function normalizeBuilder(raw: unknown): BuilderRole {
+  if (
+    raw === '수석 빌더 (Lead Builder)' ||
+    raw === '주니어 빌더 (Junior Builder)' ||
+    raw === '함께 제작 (Lead & Junior)'
+  ) {
+    return raw;
+  }
+  if (typeof raw === 'string' && raw.includes('주니어')) {
+    return '주니어 빌더 (Junior Builder)';
+  }
+  if (typeof raw === 'string' && raw.includes('함께')) {
+    return '함께 제작 (Lead & Junior)';
+  }
+  return '수석 빌더 (Lead Builder)';
+}
+
+function normalizeTheme(raw: unknown): ProjectTheme {
+  if (
+    raw === 'study' ||
+    raw === 'market' ||
+    raw === 'zami' ||
+    raw === 'pdf' ||
+    raw === 'edu' ||
+    raw === 'family'
+  ) {
+    return raw;
+  }
+  return 'study';
+}
+
+export function normalizeManagedProject(
+  raw: Record<string, unknown>,
+  fallbackId?: string
+): ManagedProject {
+  const id = sanitizeProjectId(
+    typeof raw.id === 'string' && raw.id ? raw.id : fallbackId || `app-${Date.now()}`
+  );
+  const builder = normalizeBuilder(raw.builder);
+  const creator = inferCreator(
+    builder,
+    typeof raw.creator === 'string' ? raw.creator : undefined
+  );
+  const fallbackMatch = INITIAL_PROJECTS.find((p) => p.id === id);
+  const parsedShots = normalizeScreenshots(raw.screenshots);
+
+  return {
+    id,
+    number: typeof raw.number === 'string' && raw.number ? raw.number : fallbackMatch?.number || '01',
+    name: typeof raw.name === 'string' && raw.name ? raw.name : fallbackMatch?.name || '이름 없는 앱',
+    category:
+      typeof raw.category === 'string' ? raw.category : fallbackMatch?.category || 'FAMILY · TOOL',
+    filterGroup: normalizeFilterGroup(raw.filterGroup || fallbackMatch?.filterGroup),
+    builder,
+    creator,
+    type: typeof raw.type === 'string' ? raw.type : fallbackMatch?.type || '웹 앱',
+    status: typeof raw.status === 'string' ? raw.status : fallbackMatch?.status || '운영 중',
+    theme: normalizeTheme(raw.theme || fallbackMatch?.theme),
+    visualLabel:
+      typeof raw.visualLabel === 'string'
+        ? raw.visualLabel
+        : fallbackMatch?.visualLabel || 'FAMILY TOOL',
+    visualCaption:
+      typeof raw.visualCaption === 'string'
+        ? raw.visualCaption
+        : fallbackMatch?.visualCaption || '',
+    summary:
+      typeof raw.summary === 'string' && raw.summary
+        ? raw.summary
+        : fallbackMatch?.summary || '',
+    purpose:
+      typeof raw.purpose === 'string' ? raw.purpose : fallbackMatch?.purpose || '',
+    highlights: Array.isArray(raw.highlights)
+      ? raw.highlights.map(String)
+      : fallbackMatch?.highlights || [],
+    tags: Array.isArray(raw.tags) ? raw.tags.map(String) : fallbackMatch?.tags || [],
+    tools: Array.isArray(raw.tools) ? raw.tools.map(String) : fallbackMatch?.tools || [],
+    link: typeof raw.link === 'string' ? raw.link : fallbackMatch?.link || '',
+    pendingUrl:
+      typeof raw.pendingUrl === 'string'
+        ? raw.pendingUrl
+        : fallbackMatch?.pendingUrl,
+    linkNote:
+      typeof raw.linkNote === 'string' ? raw.linkNote : fallbackMatch?.linkNote || '',
+    startedAt:
+      typeof raw.startedAt === 'string' ? raw.startedAt : fallbackMatch?.startedAt || '',
+    updatedAt:
+      typeof raw.updatedAt === 'string' ? raw.updatedAt : fallbackMatch?.updatedAt || '',
+    safetyOrCheckNote:
+      typeof raw.safetyOrCheckNote === 'string'
+        ? raw.safetyOrCheckNote
+        : fallbackMatch?.safetyOrCheckNote || '',
+    // Never overwrite existing screenshots; only fall back to default screenshots if missing completely
+    // (or if family-maker-book still holds the temporary /og-cover.jpg placeholder)
+    screenshots:
+      parsedShots.length > 0 &&
+      !(id === 'family-maker-book' && parsedShots.every((s) => s.dataUrl === '/og-cover.jpg'))
+        ? parsedShots
+        : fallbackMatch?.screenshots || [],
+    publishPlatform:
+      typeof raw.publishPlatform === 'string'
+        ? raw.publishPlatform
+        : fallbackMatch?.publishPlatform || '',
+    aiStudioAccount:
+      typeof raw.aiStudioAccount === 'string'
+        ? raw.aiStudioAccount
+        : fallbackMatch?.aiStudioAccount || '',
+    githubAccount:
+      typeof raw.githubAccount === 'string'
+        ? raw.githubAccount
+        : fallbackMatch?.githubAccount || '',
+    vercelAccount:
+      typeof raw.vercelAccount === 'string'
+        ? raw.vercelAccount
+        : fallbackMatch?.vercelAccount || '',
+    firebaseAccount:
+      typeof raw.firebaseAccount === 'string'
+        ? raw.firebaseAccount
+        : fallbackMatch?.firebaseAccount || '',
+    googleAccount:
+      typeof raw.googleAccount === 'string'
+        ? raw.googleAccount
+        : fallbackMatch?.googleAccount || '',
+    phoneNumber:
+      typeof raw.phoneNumber === 'string'
+        ? raw.phoneNumber
+        : fallbackMatch?.phoneNumber || '',
+    githubRepo:
+      typeof raw.githubRepo === 'string'
+        ? raw.githubRepo
+        : fallbackMatch?.githubRepo || '',
+    vercelProject:
+      typeof raw.vercelProject === 'string'
+        ? raw.vercelProject
+        : fallbackMatch?.vercelProject || '',
+    firebaseProjectId:
+      typeof raw.firebaseProjectId === 'string'
+        ? raw.firebaseProjectId
+        : fallbackMatch?.firebaseProjectId || '',
+    architectureNote:
+      typeof raw.architectureNote === 'string'
+        ? raw.architectureNote
+        : fallbackMatch?.architectureNote || '',
+    isPublished: typeof raw.isPublished === 'boolean' ? raw.isPublished : true,
+    ownerUid: typeof raw.ownerUid === 'string' ? raw.ownerUid : undefined,
+    createdAt: raw.createdAt,
+    syncedAt: raw.syncedAt,
+  };
+}
+
+export function readRecoveryLocalProjects(): ManagedProject[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STORAGE_RECOVERY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) => normalizeManagedProject(item));
+  } catch {
+    return [];
+  }
+}
+
+export function subscribePublicShowcase(
+  onData: (projects: PortfolioProject[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const showcaseRef = collection(db, 'showcase');
+  return onSnapshot(
+    showcaseRef,
+    (snapshot) => {
+      const firestoreMap = new Map<string, ManagedProject>();
+      for (const d of snapshot.docs) {
+        const normalized = normalizeManagedProject(d.data() as Record<string, unknown>, d.id);
+        firestoreMap.set(normalized.id, normalized);
+      }
+
+      // Preserve every Firestore record verbatim; append any unseeded initial projects cleanly
+      const merged = new Map<string, ManagedProject>(firestoreMap);
+      for (const initial of INITIAL_PROJECTS) {
+        if (!merged.has(initial.id) && initial.isPublished) {
+          merged.set(initial.id, initial);
+        }
+      }
+
+      onData(sortProjectsChronologically(Array.from(merged.values())));
+    },
+    (error) => {
+      console.error('Public showcase snapshot warning:', error);
+      onError?.(error);
+    }
+  );
+}
+
+export function subscribePrivateApps(
+  user: User,
+  onData: (projects: ManagedProject[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const appsRef = collection(db, 'apps');
+  const q = isAdminUser(user)
+    ? query(appsRef)
+    : query(appsRef, where('ownerUid', '==', user.uid));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) =>
+        normalizeManagedProject(d.data() as Record<string, unknown>, d.id)
+      );
+      onData(sortProjectsChronologically(list));
+    },
+    (error) => {
+      onError?.(error);
+      handleFirestoreError(error, OperationType.LIST, 'apps');
+    }
+  );
+}
+
+export interface SyncReport {
+  recoveredFromLocal: number;
+  seededDefaults: number;
+  patchedMetadata: number;
+  errors: string[];
+}
+
+function isFirestoreTimestamp(val: unknown): val is Timestamp {
+  return (
+    val instanceof Timestamp ||
+    Boolean(val && typeof val === 'object' && typeof (val as { toDate?: unknown }).toDate === 'function')
+  );
+}
+
+function resolveDocMeta(
+  existingDoc: Record<string, unknown> | undefined,
+  fallbackUid: string
+): { ownerUid: string; createdAt: unknown } {
+  if (!existingDoc) {
+    return { ownerUid: fallbackUid, createdAt: serverTimestamp() };
+  }
+  const ownerUid =
+    typeof existingDoc.ownerUid === 'string' && existingDoc.ownerUid.trim().length > 0
+      ? existingDoc.ownerUid
+      : fallbackUid;
+  const createdAt = isFirestoreTimestamp(existingDoc.createdAt)
+    ? existingDoc.createdAt
+    : serverTimestamp();
+  return { ownerUid, createdAt };
+}
+
+interface DualWritePlan {
+  cleanId: string;
+  privatePayload?: Record<string, unknown>;
+  showcaseAction: 'set' | 'delete' | 'none';
+  showcasePayload?: Record<string, unknown>;
+}
+
+async function commitDualWrite(plan: DualWritePlan): Promise<void> {
+  const appRef = doc(db, 'apps', plan.cleanId);
+  const showcaseRef = doc(db, 'showcase', plan.cleanId);
+
+  const batch = writeBatch(db);
+  let opCount = 0;
+
+  if (plan.privatePayload) {
+    batch.set(appRef, plan.privatePayload);
+    opCount += 1;
+  }
+  if (plan.showcaseAction === 'set' && plan.showcasePayload) {
+    batch.set(showcaseRef, plan.showcasePayload);
+    opCount += 1;
+  } else if (plan.showcaseAction === 'delete') {
+    batch.delete(showcaseRef);
+    opCount += 1;
+  }
+
+  if (opCount === 0) return;
+
+  try {
+    await batch.commit();
+  } catch (batchErr) {
+    // If atomic batch fails (e.g., cross-collection existsAfter quirk when creating /apps & /showcase together),
+    // write /apps first so exists(/apps/{id}) is satisfied before writing /showcase/{id}.
+    if (plan.privatePayload && plan.showcaseAction !== 'none') {
+      try {
+        await setDoc(appRef, plan.privatePayload);
+      } catch (appErr) {
+        const msg = appErr instanceof Error ? appErr.message : String(appErr);
+        throw new Error(`[apps/${plan.cleanId}] ${msg}`);
+      }
+      try {
+        if (plan.showcaseAction === 'set' && plan.showcasePayload) {
+          await setDoc(showcaseRef, plan.showcasePayload);
+        } else if (plan.showcaseAction === 'delete') {
+          await deleteDoc(showcaseRef);
+        }
+      } catch (showcaseErr) {
+        const msg = showcaseErr instanceof Error ? showcaseErr.message : String(showcaseErr);
+        throw new Error(`[showcase/${plan.cleanId}] ${msg}`);
+      }
+      return;
+    }
+    throw batchErr;
+  }
+}
+
+/**
+ * Safely merges localStorage('family_maker_book_projects_v2') and INITIAL_PROJECTS into Firestore
+ * using an atomic writeBatch without EVER deleting or overwriting existing Junior Builder apps or screenshots.
+ */
+export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport> {
+  if (!isAdminUser(user)) {
+    return { recoveredFromLocal: 0, seededDefaults: 0, patchedMetadata: 0, errors: [] };
+  }
+
+  let existingAppsSnap;
+  try {
+    existingAppsSnap = await getDocs(collection(db, 'apps'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'apps');
+  }
+
+  let existingShowcaseSnap;
+  try {
+    existingShowcaseSnap = await getDocs(collection(db, 'showcase'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'showcase');
+  }
+
+  const existingAppsMap = new Map<string, Record<string, unknown>>();
+  for (const d of existingAppsSnap.docs) {
+    existingAppsMap.set(d.id, d.data() as Record<string, unknown>);
+  }
+
+  const existingShowcaseMap = new Map<string, Record<string, unknown>>();
+  for (const d of existingShowcaseSnap.docs) {
+    existingShowcaseMap.set(d.id, d.data() as Record<string, unknown>);
+  }
+
+  const localRecovered = readRecoveryLocalProjects();
+  const writtenAppIds = new Set<string>();
+  let recoveredFromLocal = 0;
+  let seededDefaults = 0;
+  let patchedMetadata = 0;
+  const errors: string[] = [];
+
+  // Helper to commit a single project across /apps and /showcase (atomic batch with sequential fallback)
+  const commitProjectPlan = async (label: string, plan: DualWritePlan): Promise<boolean> => {
+    try {
+      await commitDualWrite(plan);
+      return true;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`Firestore sync error (${label}):`, msg);
+      errors.push(`${label}: ${msg}`);
+      return false;
+    }
+  };
+
+  // 1. Recover any projects from localStorage that are missing in Firestore /apps
+  for (const localProj of localRecovered) {
+    const cleanId = sanitizeProjectId(localProj.id);
+    if (!existingAppsMap.has(cleanId) && !writtenAppIds.has(cleanId)) {
+      const defMatch = INITIAL_PROJECTS.find((p) => sanitizeProjectId(p.id) === cleanId);
+      const mergedLocal: ManagedProject =
+        cleanId === 'price-tracker'
+          ? {
+              ...localProj,
+              publishPlatform: localProj.publishPlatform || 'AI Studio',
+              googleAccount: localProj.googleAccount || 'paris11741@gmail.com',
+              screenshots:
+                localProj.screenshots.length > 0
+                  ? localProj.screenshots
+                  : defMatch?.screenshots || [],
+            }
+          : cleanId === 'family-maker-book' &&
+              (localProj.screenshots.length === 0 ||
+                localProj.screenshots.every((s) => s.dataUrl === '/og-cover.jpg'))
+            ? {
+                ...localProj,
+                screenshots: defMatch?.screenshots || localProj.screenshots,
+              }
+            : localProj;
+
+      const appsMeta = resolveDocMeta(undefined, user.uid);
+      const existingShowcaseDoc = existingShowcaseMap.get(cleanId);
+      const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
+      const syncedAtVal = serverTimestamp();
+
+      const ok = await commitProjectPlan(`local/${cleanId}`, {
+        cleanId,
+        privatePayload: toPrivateAppPayload(
+          mergedLocal,
+          appsMeta.ownerUid,
+          appsMeta.createdAt,
+          syncedAtVal
+        ),
+        showcaseAction:
+          mergedLocal.isPublished !== false
+            ? 'set'
+            : existingShowcaseDoc
+              ? 'delete'
+              : 'none',
+        showcasePayload:
+          mergedLocal.isPublished !== false
+            ? toShowcasePayload(
+                mergedLocal,
+                showcaseMeta.ownerUid,
+                showcaseMeta.createdAt,
+                syncedAtVal
+              )
+            : undefined,
+      });
+
+      if (ok) {
+        writtenAppIds.add(cleanId);
+        recoveredFromLocal += 1;
+      }
+    }
+  }
+
+  // 2. Seed any missing default projects (including my-score-snu, family-maker-book, jinan-fresh)
+  for (const defProj of INITIAL_PROJECTS) {
+    const cleanId = sanitizeProjectId(defProj.id);
+    if (writtenAppIds.has(cleanId)) continue;
+
+    const existingRaw = existingAppsMap.get(cleanId);
+    const existingShowcaseDoc = existingShowcaseMap.get(cleanId);
+
+    if (!existingRaw) {
+      const appsMeta = resolveDocMeta(undefined, user.uid);
+      const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
+      const syncedAtVal = serverTimestamp();
+
+      const ok = await commitProjectPlan(`seed/${cleanId}`, {
+        cleanId,
+        privatePayload: toPrivateAppPayload(defProj, appsMeta.ownerUid, appsMeta.createdAt, syncedAtVal),
+        showcaseAction: defProj.isPublished
+          ? 'set'
+          : existingShowcaseDoc
+            ? 'delete'
+            : 'none',
+        showcasePayload: defProj.isPublished
+          ? toShowcasePayload(defProj, showcaseMeta.ownerUid, showcaseMeta.createdAt, syncedAtVal)
+          : undefined,
+      });
+
+      if (ok) {
+        writtenAppIds.add(cleanId);
+        seededDefaults += 1;
+      }
+      continue;
+    }
+
+    // 3. Non-destructive metadata patch for separated platform accounts & updated descriptions (never overwrite screenshots or my-score-snu)
+    if (
+      cleanId === 'sol-daye-study' ||
+      cleanId === 'zami-research' ||
+      cleanId === 'price-tracker' ||
+      cleanId === 'pdf-to-jpg' ||
+      cleanId === 'family-maker-book' ||
+      cleanId === 'jinan-fresh' ||
+      cleanId === 'filter-note'
+    ) {
+      const normalized = normalizeManagedProject(existingRaw, cleanId);
+      const rawShots = normalizeScreenshots(existingRaw.screenshots);
+      const hasPlaceholderOnly =
+        cleanId === 'family-maker-book' &&
+        (rawShots.length === 0 || rawShots.every((s) => s.dataUrl === '/og-cover.jpg'));
+
+      let nextPatched: ManagedProject = {
+        ...normalized,
+        screenshots:
+          hasPlaceholderOnly || normalized.screenshots.length === 0
+            ? defProj.screenshots
+            : normalized.screenshots,
+      };
+      let needsAppPatch = hasPlaceholderOnly || normalized.screenshots.length === 0;
+
+      if (cleanId === 'sol-daye-study') {
+        if (
+          !normalized.link ||
+          normalized.publishPlatform !== 'Vercel' ||
+          !normalized.vercelAccount ||
+          normalized.googleAccount === 'jjong1982@gmail.com' ||
+          normalized.vercelProject !== 'sol-daye-study-app' ||
+          !normalized.architectureNote.includes('sol-daye-study-app.vercel.app')
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            status: defProj.status,
+            publishPlatform: 'Vercel',
+            vercelAccount: normalized.vercelAccount || 'jjong1982@gmail.com',
+            googleAccount:
+              normalized.googleAccount === 'jjong1982@gmail.com' ? '' : normalized.googleAccount,
+            vercelProject: normalized.vercelProject || 'sol-daye-study-app',
+            tools: normalized.tools.includes('Vercel')
+              ? normalized.tools
+              : [...normalized.tools, 'Vercel'],
+            architectureNote: defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'zami-research') {
+        if (
+          !normalized.link ||
+          normalized.publishPlatform !== 'Vercel' ||
+          !normalized.vercelAccount ||
+          normalized.googleAccount === 'jjong1982@gmail.com'
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            pendingUrl: '',
+            linkNote: defProj.linkNote,
+            status: defProj.status,
+            publishPlatform: 'Vercel',
+            vercelAccount: normalized.vercelAccount || 'jjong1982@gmail.com',
+            googleAccount:
+              normalized.googleAccount === 'jjong1982@gmail.com' ? '' : normalized.googleAccount,
+            vercelProject: normalized.vercelProject || 'family-life-ai-app-v261019',
+            architectureNote: normalized.architectureNote.includes('jjong1982@gmail.com')
+              ? normalized.architectureNote
+              : defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'price-tracker') {
+        if (
+          !normalized.link ||
+          normalized.publishPlatform !== 'AI Studio' ||
+          !normalized.aiStudioAccount ||
+          normalized.googleAccount === 'paris11741@gmail.com'
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            status: defProj.status,
+            publishPlatform: normalized.publishPlatform || 'AI Studio',
+            aiStudioAccount: normalized.aiStudioAccount || 'paris11741@gmail.com',
+            googleAccount:
+              normalized.googleAccount === 'paris11741@gmail.com' ? '' : normalized.googleAccount,
+            architectureNote: normalized.architectureNote.includes('paris11741@gmail.com')
+              ? normalized.architectureNote
+              : defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'family-maker-book') {
+        if (
+          normalized.publishPlatform !== 'Vercel' ||
+          !normalized.aiStudioAccount ||
+          !normalized.githubAccount ||
+          !normalized.vercelAccount ||
+          !normalized.firebaseAccount ||
+          normalized.googleAccount === 'paris11741@gmail.com' ||
+          !normalized.tools.includes('Vercel')
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            status: defProj.status,
+            publishPlatform: 'Vercel',
+            aiStudioAccount: normalized.aiStudioAccount || 'paris11741@gmail.com',
+            githubAccount: normalized.githubAccount || 'jjong1982@gmail.com',
+            vercelAccount: normalized.vercelAccount || 'jjong1982@gmail.com',
+            firebaseAccount: normalized.firebaseAccount || 'jjong1982@gmail.com',
+            googleAccount:
+              normalized.googleAccount === 'paris11741@gmail.com' ? '' : normalized.googleAccount,
+            vercelProject: normalized.vercelProject || defProj.vercelProject,
+            firebaseProjectId:
+              !normalized.firebaseProjectId ||
+              normalized.firebaseProjectId === 'independent-battery-tsmzh'
+                ? defProj.firebaseProjectId
+                : normalized.firebaseProjectId,
+            tools: normalized.tools.includes('Vercel')
+              ? normalized.tools
+              : [...normalized.tools, 'Vercel'],
+            architectureNote: defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'jinan-fresh') {
+        if (
+          !normalized.link ||
+          normalized.publishPlatform !== 'AI Studio' ||
+          !normalized.aiStudioAccount ||
+          normalized.googleAccount === 'songjung1011201@gmail.com'
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            publishPlatform: normalized.publishPlatform || 'AI Studio',
+            aiStudioAccount: normalized.aiStudioAccount || 'songjung1011201@gmail.com',
+            googleAccount:
+              normalized.googleAccount === 'songjung1011201@gmail.com'
+                ? ''
+                : normalized.googleAccount,
+            architectureNote: normalized.architectureNote || defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'pdf-to-jpg') {
+        if (!normalized.architectureNote.includes('Codex')) {
+          nextPatched = {
+            ...nextPatched,
+            architectureNote: defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'filter-note') {
+        if (
+          normalized.aiStudioAccount !== 'parksuna278@gmail.com' ||
+          normalized.githubAccount !== 'parksuna278@gmail.com' ||
+          normalized.vercelAccount !== 'jjong1982@gmail.com' ||
+          normalized.githubRepo === 'parksuna278@gmail.com' ||
+          normalized.googleAccount === 'jjong1982@gmail.com' ||
+          !normalized.summary.includes('실물 필터 게이지') ||
+          !normalized.architectureNote.includes('GitHub 계정: parksuna278@gmail.com')
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            name: defProj.name,
+            type: defProj.type,
+            publishPlatform: 'Vercel',
+            aiStudioAccount: 'parksuna278@gmail.com',
+            githubAccount: 'parksuna278@gmail.com',
+            vercelAccount: 'jjong1982@gmail.com',
+            googleAccount:
+              normalized.googleAccount === 'jjong1982@gmail.com' ? '' : normalized.googleAccount,
+            githubRepo:
+              normalized.githubRepo === 'parksuna278@gmail.com' ? '' : normalized.githubRepo,
+            vercelProject: normalized.vercelProject || 'puretrack-filter-manager',
+            visualCaption: defProj.visualCaption,
+            summary: defProj.summary,
+            purpose: defProj.purpose,
+            highlights: defProj.highlights,
+            tags: defProj.tags,
+            architectureNote: defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+          };
+          needsAppPatch = true;
+        }
+      }
+
+      const needsShowcaseCreate = nextPatched.isPublished !== false && !existingShowcaseDoc;
+      const needsShowcaseDelete = nextPatched.isPublished === false && Boolean(existingShowcaseDoc);
+
+      if (needsAppPatch || needsShowcaseCreate || needsShowcaseDelete) {
+        const appsMeta = resolveDocMeta(existingRaw, user.uid);
+        const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
+        const syncedAtVal = serverTimestamp();
+
+        const ok = await commitProjectPlan(`patch/${cleanId}`, {
+          cleanId,
+          privatePayload: needsAppPatch
+            ? toPrivateAppPayload(nextPatched, appsMeta.ownerUid, appsMeta.createdAt, syncedAtVal)
+            : undefined,
+          showcaseAction:
+            nextPatched.isPublished !== false
+              ? 'set'
+              : existingShowcaseDoc
+                ? 'delete'
+                : 'none',
+          showcasePayload:
+            nextPatched.isPublished !== false
+              ? toShowcasePayload(
+                  nextPatched,
+                  showcaseMeta.ownerUid,
+                  showcaseMeta.createdAt,
+                  syncedAtVal
+                )
+              : undefined,
+        });
+
+        if (ok) {
+          writtenAppIds.add(cleanId);
+          if (needsAppPatch) patchedMetadata += 1;
+        }
+      }
+    } else {
+      // Ensure /showcase stays synced if /apps exists as published but /showcase doc was missing
+      const isPub = existingRaw.isPublished !== false;
+      if (isPub && !existingShowcaseDoc) {
+        const normalized = normalizeManagedProject(existingRaw, cleanId);
+        const showcaseMeta = resolveDocMeta(undefined, user.uid);
+        const syncedAtVal = serverTimestamp();
+        const ok = await commitProjectPlan(`showcase/${cleanId}`, {
+          cleanId,
+          showcaseAction: 'set',
+          showcasePayload: toShowcasePayload(
+            normalized,
+            showcaseMeta.ownerUid,
+            showcaseMeta.createdAt,
+            syncedAtVal
+          ),
+        });
+        if (ok) {
+          writtenAppIds.add(cleanId);
+        }
+      }
+    }
+  }
+
+  return { recoveredFromLocal, seededDefaults, patchedMetadata, errors };
+}
+
+export async function saveManagedProject(
+  project: ManagedProject,
+  user: User,
+  existingRecord?: ManagedProject | null
+): Promise<void> {
+  const cleanId = sanitizeProjectId(project.id);
+  const appRef = doc(db, 'apps', cleanId);
+  const showcaseRef = doc(db, 'showcase', cleanId);
+
+  const [appSnap, showcaseSnap] = await Promise.all([getDoc(appRef), getDoc(showcaseRef)]);
+  const existingAppDoc = appSnap.exists()
+    ? (appSnap.data() as Record<string, unknown>)
+    : existingRecord
+      ? ({ ownerUid: existingRecord.ownerUid, createdAt: existingRecord.createdAt } as Record<
+          string,
+          unknown
+        >)
+      : undefined;
+  const existingShowcaseDoc = showcaseSnap.exists()
+    ? (showcaseSnap.data() as Record<string, unknown>)
+    : undefined;
+
+  const appsMeta = resolveDocMeta(existingAppDoc, user.uid);
+  const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
+  const syncedAtVal = serverTimestamp();
+
+  const normalized: ManagedProject = {
+    ...project,
+    id: cleanId,
+    creator: inferCreator(project.builder, project.creator),
+    screenshots: normalizeScreenshots(project.screenshots),
+  };
+
+  try {
+    await commitDualWrite({
+      cleanId,
+      privatePayload: toPrivateAppPayload(
+        normalized,
+        appsMeta.ownerUid,
+        appsMeta.createdAt,
+        syncedAtVal
+      ),
+      showcaseAction: normalized.isPublished
+        ? 'set'
+        : existingShowcaseDoc
+          ? 'delete'
+          : 'none',
+      showcasePayload: normalized.isPublished
+        ? toShowcasePayload(normalized, showcaseMeta.ownerUid, showcaseMeta.createdAt, syncedAtVal)
+        : undefined,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `apps/${cleanId}`);
+  }
+}
+
+export async function deleteManagedProject(appId: string): Promise<void> {
+  const cleanId = sanitizeProjectId(appId);
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'showcase', cleanId));
+  batch.delete(doc(db, 'apps', cleanId));
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `apps/${cleanId}`);
+  }
+}
+
+export function buildAiContextText(project: ManagedProject): string {
+  const lines = [
+    `### [${project.number}] ${project.name} (${project.id})`,
+    `- **제작 빌더**: ${project.builder} (creator: ${project.creator})`,
+    `- **분류 / 형태**: ${project.filterGroup} · ${project.type}`,
+    `- **현재 상태**: ${project.status} (${project.isPublished ? '공개 전시관 노출' : '비공개'})`,
+    `- **퍼블리쉬 위치 (주 배포 플랫폼)**: ${project.publishPlatform || '미지정'}`,
+    `- **AI Studio 계정**: ${project.aiStudioAccount || '미지정'}`,
+    `- **GitHub 계정 / 저장소**: ${[project.githubAccount, project.githubRepo].filter(Boolean).join(' · ') || '미지정'}`,
+    `- **Vercel 계정 / 프로젝트**: ${[project.vercelAccount, project.vercelProject].filter(Boolean).join(' · ') || '미지정'}`,
+    `- **Firebase 계정 / 프로젝트 ID**: ${[project.firebaseAccount, project.firebaseProjectId].filter(Boolean).join(' · ') || '미지정'}`,
+    ...(project.googleAccount ? [`- **기타 Google 계정**: ${project.googleAccount}`] : []),
+    `- **연결 전화번호**: ${project.phoneNumber || '미지정'}`,
+    `- **공개 라이브 URL**: ${project.link || project.pendingUrl || '미공개 / 로컬'}`,
+    `- **시작일 / 최근 수정일**: ${project.startedAt || '확인 필요'} / ${project.updatedAt || '확인 필요'}`,
+    `- **활용 도구**: ${project.tools.length > 0 ? project.tools.join(', ') : '미지정'}`,
+    `- **요약**: ${project.summary}`,
+    `- **제작 목적**: ${project.purpose}`,
+  ];
+
+  if (project.architectureNote) {
+    lines.push(`- **아키텍처·운영 메모**: ${project.architectureNote}`);
+  }
+  if (project.highlights.length > 0) {
+    lines.push(`- **주요 특징**:\n${project.highlights.map((h) => `  - ${h}`).join('\n')}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function buildAllAiContextText(projects: ManagedProject[]): string {
+  const header = [
+    `# 온가족 메이커북 (Family Maker Book) 통합 프로젝트 컨텍스트`,
+    `- 총 프로젝트 수: ${projects.length}개`,
+    `- 기준일: ${new Date().toISOString().slice(0, 10)}`,
+    '',
+  ].join('\n');
+
+  return header + projects.map(buildAiContextText).join('\n\n---\n\n');
+}

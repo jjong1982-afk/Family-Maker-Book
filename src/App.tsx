@@ -478,7 +478,15 @@ export default function App() {
       const message =
         err instanceof Error ? err.message : 'Google 로그인을 완료하지 못했습니다.';
       if (!message.includes('popup-closed-by-user')) {
-        setAuthError(message);
+        if (message.includes('auth/unauthorized-domain')) {
+          setAuthError('UNAUTHORIZED_DOMAIN');
+        } else if (message.includes('auth/popup-blocked')) {
+          setAuthError(
+            '브라우저에서 Google 로그인 팝업이 차단되었습니다. 브레이브(Brave) 쉴드·팝업 차단을 이 사이트에서 허용한 뒤 다시 시도해 주세요.'
+          );
+        } else {
+          setAuthError(message);
+        }
       }
     } finally {
       setAuthBusy(false);
@@ -491,9 +499,17 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : '계정 전환 중 오류가 발생했습니다.'
-      );
+      const message =
+        err instanceof Error ? err.message : '계정 전환 중 오류가 발생했습니다.';
+      if (message.includes('auth/unauthorized-domain')) {
+        setAuthError('UNAUTHORIZED_DOMAIN');
+      } else if (message.includes('auth/popup-blocked')) {
+        setAuthError(
+          '브라우저에서 Google 로그인 팝업이 차단되었습니다. 브레이브(Brave) 쉴드·팝업 차단을 이 사이트에서 허용한 뒤 다시 시도해 주세요.'
+        );
+      } else {
+        setAuthError(message);
+      }
     } finally {
       setAuthBusy(false);
     }
@@ -631,15 +647,43 @@ export default function App() {
           </div>
         </div>
         {authError && (
-          <div className="border-t border-[#e7b4ac] bg-[#fdf3ef] px-5 py-2 text-center text-xs text-[#92361e]">
-            <span>{authError}</span>
-            <button
-              type="button"
-              onClick={() => setAuthError(null)}
-              className="ml-3 font-mono underline"
-            >
-              닫기
-            </button>
+          <div className="border-t border-[#e7b4ac] bg-[#fdf3ef] px-5 py-2.5 text-center text-xs text-[#92361e]">
+            {authError === 'UNAUTHORIZED_DOMAIN' ? (
+              <div className="mx-auto flex max-w-[1100px] flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                <span>
+                  현재 도메인(
+                  <strong className="font-mono underline">{window.location.hostname}</strong>)이
+                  Firebase 승인 도메인에 등록되지 않았습니다.
+                </span>
+                <a
+                  href="https://console.firebase.google.com/project/ai-studio-applet-webapp-e8181/authentication/settings"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono font-bold underline hover:text-[#1c1b19]"
+                >
+                  <span>Firebase Auth 승인 도메인 설정 열기 (parksuna278)</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setAuthError(null)}
+                  className="font-mono underline"
+                >
+                  닫기
+                </button>
+              </div>
+            ) : (
+              <>
+                <span>{authError}</span>
+                <button
+                  type="button"
+                  onClick={() => setAuthError(null)}
+                  className="ml-3 font-mono underline"
+                >
+                  닫기
+                </button>
+              </>
+            )}
           </div>
         )}
       </header>

@@ -1,13 +1,13 @@
 # 온가족 메이커북 (Family Maker Book) — GitHub · Vercel 배포 전환 가이드
 
-AI Studio에서 매번 퍼블리시/언퍼블리시를 반복하지 않고, **`jjong1982@gmail.com`**의 GitHub + Vercel 자동 배포로 전환하기 위한 절차입니다.
+AI Studio에서 매번 퍼블리시/언퍼블리시를 반복하지 않고, **`parksuna278@gmail.com`**의 GitHub 저장소와 **`jjong1982@gmail.com`**의 Vercel 자동 배포로 전환하기 위한 절차입니다.
 기존 Cloud Firestore 데이터베이스와 Google 로그인 설정(`firebase-applet-config.json`)은 그대로 유지되므로 등록된 앱 정보·스크린샷·비공개 `/apps` 데이터는 유실되지 않습니다.
 
 ---
 
-## 1. GitHub 저장소 연결 (`jjong1982@gmail.com`)
+## 1. GitHub 저장소 연결 (`parksuna278@gmail.com`)
 
-1. `jjong1982@gmail.com`으로 GitHub에 로그인 후 새 저장소(예: `family-maker-book`)를 생성합니다.
+1. `parksuna278@gmail.com`으로 GitHub에 로그인 후 새 저장소(`family-maker-book`)를 생성하거나 AI Studio 상단의 **GitHub sync**로 연결합니다.
 2. 프로젝트 코드를 내려받은 폴더에서 아래 명령으로 원격 저장소에 올립니다.
 
 ```bash
@@ -38,7 +38,7 @@ git push -u origin main
 
 새 Vercel 도메인에서도 **통합 관리 콘솔 Google 로그인**이 작동하도록 승인 도메인에 추가해야 합니다.
 
-1. [Firebase Console](https://console.firebase.google.com/project/ai-studio-applet-webapp-e8181/authentication/settings)에 접속합니다 (`projectId: ai-studio-applet-webapp-e8181`).
+1. **`parksuna278@gmail.com`** 계정으로 [Firebase Console](https://console.firebase.google.com/project/ai-studio-applet-webapp-e8181/authentication/settings)에 접속합니다 (`projectId: ai-studio-applet-webapp-e8181`).
 2. **Authentication → Settings → Authorized domains (승인된 도메인)** 탭으로 이동합니다.
-3. **Add domain**을 눌러 Vercel 배포 도메인(예: `family-maker-book.vercel.app`)을 추가합니다.
-4. 이제 Vercel 사이트에서도 `jjong1982@gmail.com` 계정으로 통합 관리 콘솔 로그인 및 `/apps` · `/showcase` 실시간 동기화가 동일하게 동작합니다.
+3. **Add domain**을 눌러 정확한 Vercel 도메인 `family-maker-book.vercel.app`을 추가합니다 (`https://` 제외, 와일드카드 `*` 사용 불가).
+4. 이제 `https://family-maker-book.vercel.app/`에서도 `jjong1982@gmail.com` 계정으로 통합 관리 콘솔 로그인 및 `/apps` · `/showcase` 실시간 동기화가 동일하게 동작합니다.

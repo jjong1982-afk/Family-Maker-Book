@@ -144,8 +144,8 @@ function createBlankProject(nextNumber: string): ManagedProject {
     safetyOrCheckNote: '',
     screenshots: [],
     publishPlatform: 'AI Studio',
-    aiStudioAccount: '',
-    githubAccount: 'jjong1982@gmail.com',
+    aiStudioAccount: 'parksuna278@gmail.com',
+    githubAccount: 'parksuna278@gmail.com',
     vercelAccount: 'jjong1982@gmail.com',
     firebaseAccount: '',
     googleAccount: '',
@@ -547,7 +547,7 @@ export function AdminConsoleModal({
                 <div className="flex items-center justify-between gap-2 border-b border-[#e6e2de] pb-2">
                   <div>
                     <span className="font-mono text-[10px] font-bold text-[#92361e]">
-                      DEPLOYMENT GUIDE · jjong1982@gmail.com
+                      DEPLOYMENT GUIDE · GitHub(parksuna278) → Vercel(jjong1982)
                     </span>
                     <h3 className="text-sm font-bold text-[#1c1b19]">
                       온가족 메이커북 GitHub + Vercel 자동 배포 전환 체크리스트
@@ -567,11 +567,12 @@ export function AdminConsoleModal({
                     <span className="font-mono text-[10px] font-bold text-[#92361e]">
                       STEP 01 · GitHub 연결
                     </span>
-                    <p className="font-semibold text-[#1c1b19]">jjong1982@gmail.com 저장소 생성·푸시</p>
+                    <p className="font-semibold text-[#1c1b19]">parksuna278@gmail.com 저장소 연결·푸시</p>
                     <p className="text-[11px] leading-relaxed text-[#56423d]">
-                      현재 작업실은 아직 GitHub에 연결돼 있지 않습니다. AI Studio 우측 상단의
-                      <strong> GitHub 저장</strong>(또는 ZIP 다운로드 후 <code className="font-mono">git push</code>)으로{' '}
-                      <code className="font-mono">jjong1982@gmail.com</code> 계정의 저장소에 올립니다.
+                      AI Studio 우측 상단의 <strong>GitHub sync</strong>(또는 ZIP 다운로드 후{' '}
+                      <code className="font-mono">git push</code>)로{' '}
+                      <code className="font-mono">parksuna278@gmail.com</code> 계정의{' '}
+                      <code className="font-mono">family-maker-book</code> 저장소에 올립니다.
                     </p>
                   </div>
 
@@ -594,9 +595,10 @@ export function AdminConsoleModal({
                     </span>
                     <p className="font-semibold text-[#1c1b19]">Google 로그인 허용 도메인 1회 추가</p>
                     <p className="text-[11px] leading-relaxed text-[#56423d]">
-                      Vercel 배포 후 Firebase Auth 설정의 승인된 도메인에{' '}
-                      <code className="font-mono">*.vercel.app</code> 주소를 추가하면 기존
-                      Firestore DB가 그대로 연동됩니다.
+                      <code className="font-mono">parksuna278@gmail.com</code>으로 Firebase Auth
+                      승인된 도메인에 정확한 도메인{' '}
+                      <code className="font-mono">family-maker-book.vercel.app</code> (와일드카드
+                      * 불가)를 추가하면 기존 Firestore DB가 그대로 연동됩니다.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <a
@@ -610,10 +612,10 @@ export function AdminConsoleModal({
                       </a>
                       <button
                         type="button"
-                        onClick={() => void copyText('ai-studio-applet-webapp-e8181', 'FB_ID')}
+                        onClick={() => void copyText('family-maker-book.vercel.app', 'FB_DOMAIN')}
                         className="font-mono text-[10px] text-[#41594c] underline"
                       >
-                        {copiedId === 'FB_ID' ? '프로젝트 ID 복사됨' : '프로젝트 ID 복사'}
+                        {copiedId === 'FB_DOMAIN' ? '도메인 복사됨' : '도메인 복사'}
                       </button>
                     </div>
                   </div>

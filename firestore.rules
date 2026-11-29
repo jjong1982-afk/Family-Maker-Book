@@ -37,12 +37,6 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
-    function isNearRequestTime(ts) {
-      return ts is timestamp &&
-        ts >= request.time - duration.value(5, 'm') &&
-        ts <= request.time + duration.value(5, 'm');
-    }
-
     function isReqStr(data, field, minLen, maxLen) {
       return (field in data) &&
         data[field] is string &&
@@ -168,8 +162,8 @@ service cloud.firestore {
         isAdmin() &&
         isValidShowcaseApp(incoming(), appId) &&
         incoming().ownerUid == request.auth.uid &&
-        isNearRequestTime(incoming().createdAt) &&
-        isNearRequestTime(incoming().syncedAt) &&
+        incoming().createdAt == request.time &&
+        incoming().syncedAt == request.time &&
         (exists(/databases/$(database)/documents/apps/$(appId)) ||
           existsAfter(/databases/$(database)/documents/apps/$(appId)));
 
@@ -177,8 +171,10 @@ service cloud.firestore {
         isAdmin() &&
         isValidShowcaseApp(incoming(), appId) &&
         (!('ownerUid' in existing()) || !(existing().ownerUid is string) || existing().ownerUid == '' || incoming().ownerUid == existing().ownerUid) &&
-        (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) &&
-        isNearRequestTime(incoming().syncedAt) &&
+        ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? incoming().createdAt == request.time
+          : incoming().createdAt == existing().createdAt) &&
+        incoming().syncedAt == request.time &&
         incoming().diff(existing()).addedKeys().hasOnly([
           'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
           'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',
@@ -208,15 +204,17 @@ service cloud.firestore {
         isAdmin() &&
         isValidPrivateApp(incoming(), appId) &&
         incoming().ownerUid == request.auth.uid &&
-        isNearRequestTime(incoming().createdAt) &&
-        isNearRequestTime(incoming().syncedAt);
+        incoming().createdAt == request.time &&
+        incoming().syncedAt == request.time;
 
       allow update: if isValidId(appId) &&
         isAdmin() &&
         isValidPrivateApp(incoming(), appId) &&
         (!('ownerUid' in existing()) || !(existing().ownerUid is string) || existing().ownerUid == '' || incoming().ownerUid == existing().ownerUid) &&
-        (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) &&
-        isNearRequestTime(incoming().syncedAt) &&
+        ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? incoming().createdAt == request.time
+          : incoming().createdAt == existing().createdAt) &&
+        incoming().syncedAt == request.time &&
         incoming().diff(existing()).addedKeys().hasOnly([
           'id', 'number', 'name', 'category', 'filterGroup', 'builder', 'creator',
           'type', 'status', 'theme', 'visualLabel', 'visualCaption', 'summary',

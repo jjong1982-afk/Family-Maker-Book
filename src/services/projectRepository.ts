@@ -596,24 +596,28 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
       } else if (cleanId === 'family-maker-book') {
         if (
           normalized.publishPlatform !== 'Vercel' ||
-          !normalized.aiStudioAccount ||
-          !normalized.githubAccount ||
-          !normalized.vercelAccount ||
-          !normalized.firebaseAccount ||
+          normalized.aiStudioAccount !== 'parksuna278@gmail.com' ||
+          normalized.githubAccount !== 'parksuna278@gmail.com' ||
+          normalized.vercelAccount !== 'jjong1982@gmail.com' ||
+          normalized.vercelProject !== 'family-maker-book' ||
+          normalized.link !== defProj.link ||
           normalized.googleAccount === 'paris11741@gmail.com' ||
+          !normalized.architectureNote.includes('AI Studio · GitHub · Firebase 계정: parksuna278@gmail.com') ||
           !normalized.tools.includes('Vercel')
         ) {
           nextPatched = {
             ...nextPatched,
             status: defProj.status,
             publishPlatform: 'Vercel',
-            aiStudioAccount: normalized.aiStudioAccount || 'paris11741@gmail.com',
-            githubAccount: normalized.githubAccount || 'jjong1982@gmail.com',
-            vercelAccount: normalized.vercelAccount || 'jjong1982@gmail.com',
-            firebaseAccount: normalized.firebaseAccount || 'jjong1982@gmail.com',
+            link: defProj.link,
+            aiStudioAccount: 'parksuna278@gmail.com',
+            githubAccount: 'parksuna278@gmail.com',
+            vercelAccount: 'jjong1982@gmail.com',
+            firebaseAccount: 'parksuna278@gmail.com',
             googleAccount:
               normalized.googleAccount === 'paris11741@gmail.com' ? '' : normalized.googleAccount,
-            vercelProject: normalized.vercelProject || defProj.vercelProject,
+            githubRepo: normalized.githubRepo || 'family-maker-book',
+            vercelProject: 'family-maker-book',
             firebaseProjectId:
               !normalized.firebaseProjectId ||
               normalized.firebaseProjectId === 'independent-battery-tsmzh'
@@ -755,7 +759,7 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
 export async function saveManagedProject(
   project: ManagedProject,
   user: User,
-  existingRecord?: ManagedProject | null
+  _existingRecord?: ManagedProject | null
 ): Promise<void> {
   const cleanId = sanitizeProjectId(project.id);
   const appRef = doc(db, 'apps', cleanId);
@@ -764,12 +768,7 @@ export async function saveManagedProject(
   const [appSnap, showcaseSnap] = await Promise.all([getDoc(appRef), getDoc(showcaseRef)]);
   const existingAppDoc = appSnap.exists()
     ? (appSnap.data() as Record<string, unknown>)
-    : existingRecord
-      ? ({ ownerUid: existingRecord.ownerUid, createdAt: existingRecord.createdAt } as Record<
-          string,
-          unknown
-        >)
-      : undefined;
+    : undefined;
   const existingShowcaseDoc = showcaseSnap.exists()
     ? (showcaseSnap.data() as Record<string, unknown>)
     : undefined;

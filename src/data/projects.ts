@@ -138,7 +138,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     firebaseProjectId: '',
     architectureNote:
       'jjong1982@gmail.com Vercel 계정 배포 · 배포주소: https://sol-daye-study-app.vercel.app/parent (부모) · https://sol-daye-study-app.vercel.app/sol (솔이) · https://sol-daye-study-app.vercel.app/daye (다예)',
-    isPublished: true,
+    isPublished: false,
     visualLabel: 'STUDY LEDGER',
     visualCaption: '공부 적립 · 기기 시간 관리',
     summary:
@@ -153,11 +153,11 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     tags: ['가족용 웹 앱', '학습 기록', '실시간 반영'],
     tools: ['Gemini', 'PowerShell', 'Visual Studio Code', 'Vercel'],
     link: 'https://sol-daye-study-app.vercel.app/parent',
-    linkNote: '라이브 서비스 접속 가능 (스크린샷 7장 보기)',
+    linkNote: '관리자 모드 전용 · 비공개 운영 중',
     startedAt: '2026.10.06',
     updatedAt: '',
     safetyOrCheckNote:
-      'Vercel 라이브 링크 연결 및 스크린샷 7장 정적 연결 완료 · 최근 수정일(updatedAt) 확인 필요',
+      '관리자 전용 비공개(/apps 전용) · 가족 실제 사용 중으로 공개 전시관 노출 제외 (배포 주소는 관리 콘솔에서만 열람)',
     screenshots: [
       {
         id: 'sol-daye-home',
@@ -387,7 +387,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     firebaseProjectId: '',
     architectureNote:
       'paris11741@gmail.com 계정으로 AI Studio에서 퍼블리쉬 · 다담몰 직배송·쇼핑몰 3사 실결제 단가 및 120일 최저가 비교 트래커',
-    isPublished: true,
+    isPublished: false,
     visualLabel: 'UNIT PRICE TRACKER',
     visualCaption: '채널별 단가 · 전단지 기록',
     summary:
@@ -402,11 +402,11 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     tags: ['장보기 도우미', '단가 비교', '직배송 트래커'],
     tools: ['AI Studio', 'GPT', '안티그래비티(Antigravity)'],
     link: 'https://dayemall.ai.studio/',
-    linkNote: '라이브 서비스 접속 가능 (스크린샷 3장 보기)',
+    linkNote: '관리자 모드 전용 · 비공개 운영 중',
     startedAt: '2026.10.28',
     updatedAt: '',
     safetyOrCheckNote:
-      'AI Studio 라이브 주소(dayemall.ai.studio) 및 스크린샷 3장 정적 연결 완료 · 최근 수정일(updatedAt) 확인 필요',
+      '관리자 전용 비공개(/apps 전용) · 공개 전시관 노출 제외 (배포 주소는 관리 콘솔에서만 열람)',
     screenshots: [
       {
         id: 'price-tracker-beverage',

@@ -713,9 +713,9 @@ export default function App() {
                   </h1>
 
                   <p className="max-w-2xl text-base sm:text-[17px] leading-relaxed text-[#56423d]">
-                    수석 빌더(Lead Builder)와 주니어 빌더(Junior Builder)가 가족의 공부 기록,
-                    명리 명반 확인, 학업 성취도 진단(내점수면), 장보기 단가 비교, Windows 문서
-                    변환 도구를 직접 만들고 다듬어 기록하는 <strong>온가족 메이커북</strong>{' '}
+                    수석 빌더(Lead Builder)와 주니어 빌더(Junior Builder)가 명리 명반 연구, 학업
+                    성취도 진단(내점수면), Windows 문서 변환 도구, 기업 소개·필터 관리 웹 앱 등
+                    일상과 현장의 도구를 직접 만들고 다듬어 기록하는 <strong>온가족 메이커북</strong>{' '}
                     아카이브입니다.
                   </p>
                 </div>

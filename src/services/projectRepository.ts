@@ -411,20 +411,31 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           ? {
               ...localProj,
               publishPlatform: localProj.publishPlatform || 'AI Studio',
-              googleAccount: localProj.googleAccount || 'paris11741@gmail.com',
+              aiStudioAccount:
+                localProj.aiStudioAccount || localProj.googleAccount || 'paris11741@gmail.com',
+              googleAccount:
+                localProj.googleAccount === 'paris11741@gmail.com' ? '' : localProj.googleAccount,
+              isPublished: false,
+              safetyOrCheckNote: defMatch?.safetyOrCheckNote || localProj.safetyOrCheckNote,
               screenshots:
                 localProj.screenshots.length > 0
                   ? localProj.screenshots
                   : defMatch?.screenshots || [],
             }
-          : cleanId === 'family-maker-book' &&
-              (localProj.screenshots.length === 0 ||
-                localProj.screenshots.every((s) => s.dataUrl === '/og-cover.jpg'))
+          : cleanId === 'sol-daye-study'
             ? {
                 ...localProj,
-                screenshots: defMatch?.screenshots || localProj.screenshots,
+                isPublished: false,
+                safetyOrCheckNote: defMatch?.safetyOrCheckNote || localProj.safetyOrCheckNote,
               }
-            : localProj;
+            : cleanId === 'family-maker-book' &&
+                (localProj.screenshots.length === 0 ||
+                  localProj.screenshots.every((s) => s.dataUrl === '/og-cover.jpg'))
+              ? {
+                  ...localProj,
+                  screenshots: defMatch?.screenshots || localProj.screenshots,
+                }
+              : localProj;
 
       const appsMeta = resolveDocMeta(undefined, user.uid);
       const existingShowcaseDoc = existingShowcaseMap.get(cleanId);
@@ -528,7 +539,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           !normalized.vercelAccount ||
           normalized.googleAccount === 'jjong1982@gmail.com' ||
           normalized.vercelProject !== 'sol-daye-study-app' ||
-          !normalized.architectureNote.includes('sol-daye-study-app.vercel.app')
+          !normalized.architectureNote.includes('sol-daye-study-app.vercel.app') ||
+          (normalized.isPublished !== false &&
+            !normalized.safetyOrCheckNote.includes('관리자 전용 비공개'))
         ) {
           nextPatched = {
             ...nextPatched,
@@ -544,6 +557,10 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
               ? normalized.tools
               : [...normalized.tools, 'Vercel'],
             architectureNote: defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+            isPublished: normalized.safetyOrCheckNote.includes('관리자 전용 비공개')
+              ? normalized.isPublished
+              : false,
           };
           needsAppPatch = true;
         }
@@ -576,7 +593,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           !normalized.link ||
           normalized.publishPlatform !== 'AI Studio' ||
           !normalized.aiStudioAccount ||
-          normalized.googleAccount === 'paris11741@gmail.com'
+          normalized.googleAccount === 'paris11741@gmail.com' ||
+          (normalized.isPublished !== false &&
+            !normalized.safetyOrCheckNote.includes('관리자 전용 비공개'))
         ) {
           nextPatched = {
             ...nextPatched,
@@ -590,6 +609,10 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
             architectureNote: normalized.architectureNote.includes('paris11741@gmail.com')
               ? normalized.architectureNote
               : defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+            isPublished: normalized.safetyOrCheckNote.includes('관리자 전용 비공개')
+              ? normalized.isPublished
+              : false,
           };
           needsAppPatch = true;
         }

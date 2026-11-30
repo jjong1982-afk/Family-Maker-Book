@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   ArrowDown,
@@ -8,25 +8,22 @@ import {
   BookOpen,
   Bookmark,
   Check,
-  ChevronLeft,
   ChevronRight,
   Compass,
-  Lightbulb,
   Lock,
-  Maximize2,
   Share2,
   Wrench,
-  X,
 } from 'lucide-react';
-import { AdminConsoleModal } from './components/AdminConsoleModal';
 import { AppMiniLogo } from './components/AppMiniLogo';
+import { CardVisualBanner } from './components/CardVisualBanner';
+import { ProjectDetailModal } from './components/ProjectDetailModal';
+import { ScreenshotLightboxModal } from './components/ScreenshotLightboxModal';
 import {
   INITIAL_PROJECTS,
   ManagedProject,
   PORTFOLIO_BRAND,
   PortfolioProject,
   ProjectScreenshot,
-  ProjectTheme,
   sanitizePublicProject,
   sortProjectsChronologically,
 } from './data/projects';
@@ -38,297 +35,14 @@ import {
   syncAndRecoverAppsOnLogin,
   SyncReport,
 } from './services/projectRepository';
+import {
+  FILTER_OPTIONS,
+  FilterOption,
+  getBuilderShortTag,
+  matchesFilter,
+} from './utils/showcaseFilters';
 
-type FilterOption = '전체' | '수석 빌더' | '주니어 빌더' | '웹 앱' | 'Windows 앱';
-
-const FILTER_OPTIONS: FilterOption[] = [
-  '주니어 빌더',
-  '수석 빌더',
-  '전체',
-  '웹 앱',
-  'Windows 앱',
-];
-
-function getBuilderShortTag(builder: PortfolioProject['builder']): string {
-  if (builder.startsWith('수석 빌더')) return '수석 빌더';
-  if (builder.startsWith('주니어 빌더')) return '주니어 빌더';
-  return '함께 제작';
-}
-
-function matchesFilter(project: PortfolioProject, filter: FilterOption): boolean {
-  if (filter === '전체') return true;
-  if (filter === '수석 빌더') {
-    return (
-      project.builder === '수석 빌더 (Lead Builder)' ||
-      project.builder === '함께 제작 (Lead & Junior)'
-    );
-  }
-  if (filter === '주니어 빌더') {
-    return (
-      project.filterGroup === '주니어 빌더' ||
-      (project.creator !== undefined && project.creator !== 'me') ||
-      project.builder.includes('주니어') ||
-      project.builder === '함께 제작 (Lead & Junior)'
-    );
-  }
-  return project.filterGroup === filter;
-}
-
-function CardVisualBanner({
-  project,
-  onOpenDetail,
-}: {
-  project: PortfolioProject;
-  onOpenDetail: () => void;
-}) {
-  const shots = project.screenshots;
-
-  const themeStyles: Record<
-    ProjectTheme,
-    { bg: string; text: string; muted: string; border: string }
-  > = {
-    study: {
-      bg: 'bg-[#f6f1e9]',
-      text: 'text-[#1c1b19]',
-      muted: 'text-[#56423d]',
-      border: 'border-[#e6e2de]',
-    },
-    market: {
-      bg: 'bg-[#edf2ee]',
-      text: 'text-[#182722]',
-      muted: 'text-[#41594c]',
-      border: 'border-[#d4dfd7]',
-    },
-    zami: {
-      bg: 'bg-[#171614]',
-      text: 'text-[#fdf8f5]',
-      muted: 'text-[#cfc6b6]',
-      border: 'border-[#33302b]',
-    },
-    pdf: {
-      bg: 'bg-[#eee9e2]',
-      text: 'text-[#1c1b19]',
-      muted: 'text-[#56423d]',
-      border: 'border-[#e2dcd2]',
-    },
-    edu: {
-      bg: 'bg-[#eef4ff]',
-      text: 'text-[#152238]',
-      muted: 'text-[#3f5885]',
-      border: 'border-[#cfe0ff]',
-    },
-    family: {
-      bg: 'bg-[#f2ede9]',
-      text: 'text-[#1c1b19]',
-      muted: 'text-[#56423d]',
-      border: 'border-[#e6e2de]',
-    },
-  };
-
-  const t = themeStyles[project.theme] ?? themeStyles.study;
-
-  if (shots.length > 0) {
-    const centerShot = shots[0];
-    const leftShot = shots[1];
-    const rightShot = shots[4] || shots[2];
-    const isDesktopShowcase =
-      !shots.some((s) => s.layout === 'tall-mobile') &&
-      (project.theme === 'market' ||
-        project.theme === 'zami' ||
-        project.theme === 'pdf' ||
-        project.theme === 'family' ||
-        project.filterGroup === 'Windows 앱' ||
-        shots.some((s) => s.layout === 'tall-desktop'));
-
-    return (
-      <button
-        type="button"
-        onClick={onOpenDetail}
-        className={`group relative flex h-52 sm:h-60 w-full flex-col justify-between overflow-hidden border-b px-4 sm:px-5 pt-3.5 pb-0 text-left ${t.bg} ${t.border} ${t.text}`}
-      >
-        {/* Unboxed Top Specimen Counter */}
-        <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-[10px] tracking-wider">
-          <span className={`font-bold ${t.text}`}>화면 {shots.length}장</span>
-          <span className={`opacity-75 ${t.muted}`}>{project.type}</span>
-        </div>
-
-        {shots.length === 1 && project.filterGroup === 'Windows 앱' ? (
-          /* Single-Window Split Showcase (Windows Native Utility) */
-          <div className="relative mx-auto my-auto flex h-44 w-full items-center justify-between gap-4 px-1">
-            <div className="hidden sm:flex w-36 shrink-0 flex-col gap-2">
-              <div className="rounded-sm border border-[#dfd9cb] bg-[#ffffff]/90 px-2.5 py-2">
-                <span className="block font-mono text-[9px] tracking-wider text-[#56423d]">
-                  PLATFORM
-                </span>
-                <span className="mt-0.5 block text-xs font-bold text-[#1c1b19]">
-                  Windows 데스크톱
-                </span>
-              </div>
-              <div className="rounded-sm border border-[#dfd9cb] bg-[#ffffff]/90 px-2.5 py-2">
-                <span className="block font-mono text-[9px] tracking-wider text-[#56423d]">
-                  WORKFLOW
-                </span>
-                <span className="mt-0.5 block text-xs font-bold text-[#92361e]">
-                  우클릭 즉시 변환
-                </span>
-              </div>
-              <div className="rounded-sm border border-[#dfd9cb] bg-[#ffffff]/90 px-2.5 py-2">
-                <span className="block font-mono text-[9px] tracking-wider text-[#56423d]">
-                  OUTPUT
-                </span>
-                <span className="mt-0.5 block text-xs font-bold text-[#41594c]">
-                  같은 폴더 자동 저장
-                </span>
-              </div>
-            </div>
-
-            <div className="flex-1 sm:hidden min-w-0 space-y-1.5">
-              <p className="font-mono text-[10px] tracking-widest opacity-80">
-                {project.visualLabel}
-              </p>
-              <p className={`text-xs font-semibold leading-snug ${t.text}`}>
-                {project.visualCaption}
-              </p>
-            </div>
-
-            <div className="relative z-10 mx-auto sm:mx-0 sm:ml-auto h-44 shrink-0 overflow-hidden rounded-md border-2 border-[#1c1b19]/80 bg-white shadow-lg transition-transform duration-200 group-hover:-translate-y-1">
-              <img
-                src={centerShot.dataUrl}
-                alt={centerShot.label || `${project.name} 대표 화면`}
-                className="block h-full w-auto max-w-[215px] object-contain"
-              />
-            </div>
-          </div>
-        ) : isDesktopShowcase ? (
-          /* Desktop / Web Window Layered Showcase */
-          <div className="relative mx-auto my-auto flex h-44 w-full max-w-[410px] items-end justify-center pt-2">
-            {leftShot && (
-              <div
-                className={`-mr-8 mb-1.5 h-32 w-28 sm:w-32 -rotate-6 overflow-hidden rounded-t-md border-2 shadow-md transition-transform duration-200 group-hover:-translate-x-2 group-hover:-rotate-8 ${
-                  project.theme === 'zami'
-                    ? 'border-[#c4924c]/70 bg-[#161513]'
-                    : 'border-[#182722]/75 bg-white'
-                }`}
-              >
-                <img
-                  src={leftShot.dataUrl}
-                  alt={leftShot.label || `${project.name} 화면`}
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            )}
-
-            <div
-              className={`relative z-10 flex h-40 w-56 sm:w-64 flex-col overflow-hidden rounded-t-lg border-2 shadow-xl transition-transform duration-200 group-hover:-translate-y-1 ${
-                project.theme === 'zami'
-                  ? 'border-[#c4924c] bg-[#161513]'
-                  : 'border-[#182722] bg-white'
-              }`}
-            >
-              <div
-                className={`flex h-4 shrink-0 items-center gap-1 border-b px-2.5 ${
-                  project.theme === 'zami'
-                    ? 'border-[#38342e] bg-[#2a2621]'
-                    : 'border-[#e2e7e4] bg-[#f4f6f5]'
-                }`}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#e06c53]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#e3b341]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#3fb950]" />
-              </div>
-              <img
-                src={centerShot.dataUrl}
-                alt={centerShot.label || `${project.name} 대표 화면`}
-                className="min-h-0 w-full flex-1 object-cover object-top"
-              />
-            </div>
-
-            {rightShot && (
-              <div
-                className={`-ml-8 mb-1.5 h-32 w-28 sm:w-32 rotate-6 overflow-hidden rounded-t-md border-2 shadow-md transition-transform duration-200 group-hover:translate-x-2 group-hover:rotate-8 ${
-                  project.theme === 'zami'
-                    ? 'border-[#c4924c]/70 bg-[#161513]'
-                    : 'border-[#182722]/75 bg-white'
-                }`}
-              >
-                <img
-                  src={rightShot.dataUrl}
-                  alt={rightShot.label || `${project.name} 화면`}
-                  className="h-full w-full object-cover object-center"
-                />
-              </div>
-            )}
-          </div>
-        ) : (
-          /* Mobile Phone Frame Collage Stage */
-          <div className="relative mx-auto my-auto flex h-44 w-full max-w-[380px] items-end justify-center pt-2">
-            {leftShot && (
-              <div className="-mr-5 mb-1 h-36 w-24 sm:w-28 -rotate-6 overflow-hidden rounded-t-xl border-2 border-[#1c1b19]/85 bg-white shadow-md transition-transform duration-200 group-hover:-translate-x-1.5 group-hover:-rotate-8">
-                <img
-                  src={leftShot.dataUrl}
-                  alt={leftShot.label || `${project.name} 화면`}
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            )}
-
-            <div className="relative z-10 h-44 w-32 sm:w-36 overflow-hidden rounded-t-xl border-[3px] border-[#1c1b19] bg-white shadow-xl transition-transform duration-200 group-hover:-translate-y-1">
-              <img
-                src={centerShot.dataUrl}
-                alt={centerShot.label || `${project.name} 대표 화면`}
-                className="h-full w-full object-cover object-top"
-              />
-            </div>
-
-            {rightShot && (
-              <div className="-ml-5 mb-1 h-36 w-24 sm:w-28 rotate-6 overflow-hidden rounded-t-xl border-2 border-[#1c1b19]/85 bg-white shadow-md transition-transform duration-200 group-hover:translate-x-1.5 group-hover:rotate-8">
-                <img
-                  src={rightShot.dataUrl}
-                  alt={rightShot.label || `${project.name} 화면`}
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Minimal Bottom Hover Hint */}
-        <div className={`relative z-10 flex items-center justify-end py-2 text-[11px] ${t.muted}`}>
-          <span
-            className={`font-medium opacity-80 transition-all group-hover:opacity-100 ${
-              project.theme === 'zami'
-                ? 'text-[#fedc94]'
-                : 'text-[#1c1b19] group-hover:text-[#92361e]'
-            }`}
-          >
-            미리보기 →
-          </span>
-        </div>
-      </button>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={onOpenDetail}
-      className={`relative flex h-64 w-full flex-col justify-between overflow-hidden border-b p-5 text-left ${t.bg} ${t.border} ${t.text}`}
-    >
-      <div className={`flex items-center justify-between font-mono text-[11px] tracking-wider ${t.muted}`}>
-        <span>SPEC {project.number}</span>
-        <span>{project.category}</span>
-      </div>
-      <div className="my-auto">
-        <p className="font-mono text-xs tracking-widest opacity-80">{project.visualLabel}</p>
-        <p className={`mt-1 text-xs ${t.muted}`}>{project.visualCaption}</p>
-      </div>
-      <div className="flex items-center justify-between text-[11px]">
-        <span className={`font-mono ${t.muted}`}>{project.type}</span>
-        <span className="font-semibold">상세 보기 →</span>
-      </div>
-    </button>
-  );
-}
+const AdminConsoleModal = lazy(() => import('./components/AdminConsoleModal'));
 
 export default function App() {
   const [showcaseProjects, setShowcaseProjects] = useState<PortfolioProject[]>(() =>
@@ -702,9 +416,23 @@ export default function App() {
               {/* Left Editorial Narrative (7 cols) */}
               <div className="lg:col-span-7 flex flex-col justify-between gap-4 sm:gap-6">
                 <div className="space-y-2.5 sm:space-y-4">
-                  <p className="font-mono text-[10px] sm:text-[11px] font-medium tracking-widest text-[#92361e]">
-                    FAMILY MAKER BOOK · 2026
-                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex items-center -space-x-2 shrink-0">
+                      <img
+                        src={PORTFOLIO_BRAND.builders[0].avatarUrl}
+                        alt="수석 빌더 캐릭터"
+                        className="h-7 w-7 rounded-full object-cover ring-2 ring-[#fdfcf9]"
+                      />
+                      <img
+                        src={PORTFOLIO_BRAND.builders[1].avatarUrl}
+                        alt="주니어 빌더 캐릭터"
+                        className="h-7 w-7 rounded-full object-cover ring-2 ring-[#fdfcf9]"
+                      />
+                    </div>
+                    <p className="font-mono text-[10px] sm:text-[11px] font-medium tracking-widest text-[#92361e]">
+                      FAMILY MAKER BOOK · 2026
+                    </p>
+                  </div>
 
                   <h1 className="text-[28px] sm:text-4xl lg:text-[50px] font-bold tracking-tight text-[#1c1b19] leading-[1.18] text-balance">
                     불편함을 발견하면,
@@ -755,12 +483,40 @@ export default function App() {
                 <div className="flex w-full flex-col justify-between rounded-2xl border border-[#e6e2de] bg-[#ffffff] p-4 sm:p-5 shadow-[0_2px_14px_rgba(28,27,25,0.04)]">
                   <div>
                     <div className="flex items-center justify-between border-b border-[#efeae4] pb-2.5">
-                      <span className="text-[13px] font-bold text-[#1c1b19]">
-                        {selectedFilter === '주니어 빌더'
-                          ? '주니어 빌더 작품 목록'
-                          : `${selectedFilter} 작품 목록`}
-                      </span>
-                      <span className="font-mono text-[11px] font-bold tabular-nums text-[#92361e]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {selectedFilter === '주니어 빌더' ? (
+                          <img
+                            src={PORTFOLIO_BRAND.builders[1].avatarUrl}
+                            alt="주니어 빌더"
+                            className="h-6 w-6 rounded-full object-cover shrink-0"
+                          />
+                        ) : selectedFilter === '수석 빌더' ? (
+                          <img
+                            src={PORTFOLIO_BRAND.builders[0].avatarUrl}
+                            alt="수석 빌더"
+                            className="h-6 w-6 rounded-full object-cover shrink-0"
+                          />
+                        ) : (
+                          <div className="flex items-center -space-x-1.5 shrink-0">
+                            <img
+                              src={PORTFOLIO_BRAND.builders[0].avatarUrl}
+                              alt="수석 빌더"
+                              className="h-5 w-5 rounded-full object-cover ring-1 ring-white"
+                            />
+                            <img
+                              src={PORTFOLIO_BRAND.builders[1].avatarUrl}
+                              alt="주니어 빌더"
+                              className="h-5 w-5 rounded-full object-cover ring-1 ring-white"
+                            />
+                          </div>
+                        )}
+                        <span className="truncate text-[13px] font-bold text-[#1c1b19]">
+                          {selectedFilter === '주니어 빌더'
+                            ? '주니어 빌더 작품 목록'
+                            : `${selectedFilter} 작품 목록`}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[11px] font-bold tabular-nums text-[#92361e] shrink-0">
                         {filteredProjects.length} / {projects.length}
                       </span>
                     </div>
@@ -820,16 +576,46 @@ export default function App() {
           <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12 py-8 sm:py-14 space-y-6 sm:space-y-8">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between border-b border-[#e6e2de] pb-5">
               <div>
-                <p className="font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-[#92361e]">
-                  {selectedFilter === '주니어 빌더'
-                    ? 'JUNIOR BUILDER SHOWCASE'
-                    : 'ARTIFACTS CATALOG'}
-                </p>
-                <h2 className="mt-1 text-2xl sm:text-[34px] font-bold tracking-tight text-[#1c1b19]">
-                  {selectedFilter === '주니어 빌더' ? '내가 만든 것들' : '만든 것들'}
-                  <span className="text-[#92361e]">.</span>
-                </h2>
-                <p className="mt-1 text-[13px] sm:text-sm text-[#56423d]">
+                <div className="flex items-center gap-3">
+                  {selectedFilter === '주니어 빌더' ? (
+                    <img
+                      src={PORTFOLIO_BRAND.builders[1].avatarUrl}
+                      alt="주니어 빌더"
+                      className="h-10 w-10 sm:h-11 sm:w-11 rounded-full object-cover shadow-xs shrink-0"
+                    />
+                  ) : selectedFilter === '수석 빌더' ? (
+                    <img
+                      src={PORTFOLIO_BRAND.builders[0].avatarUrl}
+                      alt="수석 빌더"
+                      className="h-10 w-10 sm:h-11 sm:w-11 rounded-full object-cover shadow-xs shrink-0"
+                    />
+                  ) : (
+                    <div className="flex items-center -space-x-2 shrink-0">
+                      <img
+                        src={PORTFOLIO_BRAND.builders[0].avatarUrl}
+                        alt="수석 빌더"
+                        className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover ring-2 ring-[#fdf8f5]"
+                      />
+                      <img
+                        src={PORTFOLIO_BRAND.builders[1].avatarUrl}
+                        alt="주니어 빌더"
+                        className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover ring-2 ring-[#fdf8f5]"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-[#92361e]">
+                      {selectedFilter === '주니어 빌더'
+                        ? 'JUNIOR BUILDER SHOWCASE'
+                        : 'ARTIFACTS CATALOG'}
+                    </p>
+                    <h2 className="mt-0.5 text-2xl sm:text-[34px] font-bold tracking-tight text-[#1c1b19]">
+                      {selectedFilter === '주니어 빌더' ? '내가 만든 것들' : '만든 것들'}
+                      <span className="text-[#92361e]">.</span>
+                    </h2>
+                  </div>
+                </div>
+                <p className="mt-2 text-[13px] sm:text-sm text-[#56423d]">
                   {selectedFilter === '주니어 빌더'
                     ? '주니어 빌더가 직접 만든 앱과 게임입니다. 탭을 넘겨 수석 빌더 작품도 확인해 보세요.'
                     : '제작 시작일 순으로 실제 사용 중인 앱과 다듬고 있는 프로젝트를 소개합니다.'}
@@ -907,11 +693,20 @@ export default function App() {
                                   ·
                                 </span>
                                 <span
-                                  className={`font-semibold ${
+                                  className={`inline-flex items-center gap-1 font-semibold ${
                                     isJuniorMade ? 'text-[#41594c]' : 'text-[#92361e]'
                                   }`}
                                 >
-                                  {builderShortTag}
+                                  <img
+                                    src={
+                                      isJuniorMade
+                                        ? PORTFOLIO_BRAND.builders[1].avatarUrl
+                                        : PORTFOLIO_BRAND.builders[0].avatarUrl
+                                    }
+                                    alt=""
+                                    className="h-4 w-4 rounded-full object-cover shrink-0"
+                                  />
+                                  <span>{builderShortTag}</span>
                                 </span>
                               </div>
 
@@ -1000,14 +795,30 @@ export default function App() {
                   아이디어를 보태는 주니어 빌더의 공동 작업 기록입니다.
                 </p>
 
-                <div className="rounded-sm border border-[#e6e2de] bg-[#f2ede9] p-4">
-                  <span className="block font-mono text-[10px] tracking-wider text-[#56423d]">
-                    TEAM COMPOSITION
-                  </span>
-                  <p className="mt-1 text-base font-bold text-[#1c1b19]">
-                    Lead & Junior Builders
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#56423d]">
+                <div className="rounded-xl border border-[#e6e2de] bg-[#f2ede9] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <span className="block font-mono text-[10px] tracking-wider text-[#56423d]">
+                        TEAM COMPOSITION
+                      </span>
+                      <p className="mt-1 text-base font-bold text-[#1c1b19]">
+                        Lead & Junior Builders
+                      </p>
+                    </div>
+                    <div className="flex items-center -space-x-2 shrink-0">
+                      <img
+                        src={PORTFOLIO_BRAND.builders[0].avatarUrl}
+                        alt="수석 빌더"
+                        className="h-9 w-9 rounded-full object-cover ring-2 ring-[#f2ede9]"
+                      />
+                      <img
+                        src={PORTFOLIO_BRAND.builders[1].avatarUrl}
+                        alt="주니어 빌더"
+                        className="h-9 w-9 rounded-full object-cover ring-2 ring-[#f2ede9]"
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#56423d]">
                     기획, 화면 구성, 구현, 일상 사용 검증을 가족 생활 속에서 직접 이어갑니다.
                   </p>
                 </div>
@@ -1036,7 +847,7 @@ export default function App() {
                   return (
                     <div
                       key={b.roleEn}
-                      className="flex flex-col justify-between rounded-sm border border-[#e6e2de] bg-[#ffffff] p-6 shadow-[0_1px_4px_rgba(28,27,25,0.04)]"
+                      className="flex flex-col justify-between rounded-2xl border border-[#e6e2de] bg-[#ffffff] p-5 sm:p-6 shadow-[0_2px_10px_rgba(28,27,25,0.04)]"
                     >
                       <div>
                         <div className="flex items-center justify-between border-b border-[#e6e2de] pb-2.5 font-mono text-[11px]">
@@ -1050,18 +861,12 @@ export default function App() {
                           </span>
                         </div>
 
-                        <div className="mt-4 flex items-center gap-3.5">
-                          <div
-                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-[#e6e2de] bg-[#f2ede9] ${
-                              isLead ? 'text-[#92361e]' : 'text-[#41594c]'
-                            }`}
-                          >
-                            {isLead ? (
-                              <Wrench className="h-5 w-5" />
-                            ) : (
-                              <Lightbulb className="h-5 w-5" />
-                            )}
-                          </div>
+                        <div className="mt-4 flex items-center gap-4">
+                          <img
+                            src={b.avatarUrl}
+                            alt={`${b.roleKo} 캐릭터 프로필`}
+                            className="h-16 w-16 shrink-0 rounded-full object-cover shadow-[0_4px_12px_rgba(28,27,25,0.1)] ring-2 ring-[#f2ede9]"
+                          />
                           <div>
                             <h3 className="text-lg font-bold text-[#1c1b19]">{b.roleKo}</h3>
                             <p className="font-mono text-xs text-[#56423d]">{b.roleEn}</p>
@@ -1254,19 +1059,29 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Private Integrated Management Console Modal (/apps) */}
+      {/* Private Integrated Management Console Modal (/apps) - Lazy Loaded */}
       {consoleOpen && currentUser && (
-        <AdminConsoleModal
-          user={currentUser}
-          projects={adminConsoleProjects}
-          syncReport={syncReport}
-          syncError={syncError}
-          isSyncing={isSyncing}
-          onManualSync={handleManualSync}
-          onSignOut={handleSignOut}
-          onSwitchAccount={handleSwitchAccount}
-          onClose={() => setConsoleOpen(false)}
-        />
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171614]/65 backdrop-blur-sm p-4">
+              <div className="rounded-xl border border-[#dfd9cb] bg-[#fdfcf9] px-6 py-4 text-xs font-mono text-[#56423d] shadow-lg">
+                통합 관리 콘솔 불러오는 중...
+              </div>
+            </div>
+          }
+        >
+          <AdminConsoleModal
+            user={currentUser}
+            projects={adminConsoleProjects}
+            syncReport={syncReport}
+            syncError={syncError}
+            isSyncing={isSyncing}
+            onManualSync={handleManualSync}
+            onSignOut={handleSignOut}
+            onSwitchAccount={handleSwitchAccount}
+            onClose={() => setConsoleOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* Project Detail Specimen Modal */}
@@ -1281,462 +1096,11 @@ export default function App() {
 
       {/* Fullscreen Lightbox for Screenshots (Supports Scrolling Tall Captures) */}
       {lightboxShot && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#171614]/88 p-4 backdrop-blur-xs"
-          onClick={() => setLightboxShot(null)}
-        >
-          <div
-            className={`relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-lg border border-[#4a453e] bg-[#171614] shadow-2xl ${
-              lightboxShot.layout === 'tall-desktop' ? 'max-w-4xl' : 'max-w-2xl'
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#33302b] px-4 py-3 text-xs text-[#e2ddd1]">
-              <span className="truncate pr-4">
-                {lightboxShot.caption || lightboxShot.label || '앱 스크린샷 확대 보기'}
-              </span>
-              <button
-                type="button"
-                onClick={() => setLightboxShot(null)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[#2a2723] text-[#f4f1e9] hover:bg-[#3a3630] transition-colors"
-                aria-label="큰 화면 닫기"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto bg-[#0f0e0d] p-4 flex justify-center items-start">
-              <img
-                src={lightboxShot.dataUrl}
-                alt={lightboxShot.caption || '앱 스크린샷 확대 보기'}
-                className={
-                  lightboxShot.layout === 'tall-mobile'
-                    ? 'h-auto w-full max-w-[440px] rounded-md'
-                    : lightboxShot.layout === 'tall-desktop'
-                      ? 'h-auto w-full max-w-3xl rounded-md'
-                      : 'max-h-[78vh] w-auto object-contain rounded-md'
-                }
-              />
-            </div>
-          </div>
-        </div>
+        <ScreenshotLightboxModal
+          shot={lightboxShot}
+          onClose={() => setLightboxShot(null)}
+        />
       )}
-    </div>
-  );
-}
-
-interface ProjectDetailModalProps {
-  project: PortfolioProject;
-  onClose: () => void;
-  onZoomScreenshot: (shot: ProjectScreenshot) => void;
-}
-
-function ProjectDetailModal({
-  project,
-  onClose,
-  onZoomScreenshot,
-}: ProjectDetailModalProps) {
-  const [shotIdx, setShotIdx] = useState(0);
-  const touchStartXRef = useRef<number | null>(null);
-  const shots = project.screenshots;
-  const safeIdx = Math.min(shotIdx, Math.max(0, shots.length - 1));
-  const activeShot = shots[safeIdx] ?? null;
-
-  useEffect(() => {
-    const handleArrow = (e: KeyboardEvent) => {
-      if (shots.length <= 1) return;
-      if (e.key === 'ArrowRight') {
-        setShotIdx((prev) => (prev + 1) % shots.length);
-      } else if (e.key === 'ArrowLeft') {
-        setShotIdx((prev) => (prev - 1 + shots.length) % shots.length);
-      }
-    };
-    window.addEventListener('keydown', handleArrow);
-    return () => window.removeEventListener('keydown', handleArrow);
-  }, [shots.length]);
-
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    touchStartXRef.current = e.touches[0]?.clientX ?? null;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (shots.length <= 1 || touchStartXRef.current === null) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
-    const diff = endX - touchStartXRef.current;
-    touchStartXRef.current = null;
-    if (Math.abs(diff) > 40) {
-      if (diff < 0) {
-        setShotIdx((safeIdx + 1) % shots.length);
-      } else {
-        setShotIdx((safeIdx - 1 + shots.length) % shots.length);
-      }
-    }
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#171614]/65 backdrop-blur-sm p-0 sm:p-6 lg:p-8"
-      onClick={onClose}
-    >
-      <div
-        className="flex max-h-[92dvh] w-full max-w-[1160px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[#dfd9cb] bg-[#fdfcf9] text-[#1c1b19] shadow-[0_20px_50px_rgba(23,22,20,0.35)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Sheet Handle */}
-        <div className="sm:hidden pt-2 pb-0.5 bg-[#fdfcf9]">
-          <div className="mx-auto h-1 w-10 rounded-full bg-[#dfd9cb]" />
-        </div>
-
-        {/* Top Specimen Sheet Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#dfd9cb] bg-[#fdfcf9] px-4 sm:px-8 py-3 sm:py-4 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <AppMiniLogo project={project} size="sm" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 font-mono text-[10px] text-[#8a726c]">
-                <span>SPEC NO.{project.number}</span>
-                <span>·</span>
-                <span className="truncate">{project.type}</span>
-              </div>
-              <h2 className="truncate text-base sm:text-xl font-bold text-[#1c1b19]">
-                {project.name}
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {activeShot && (
-              <button
-                type="button"
-                onClick={() => onZoomScreenshot(activeShot)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#e6e2de] bg-[#f2ede9] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">크게 보기</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f2ede9] text-[#56423d] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors"
-              aria-label="모달 닫기"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Scrollable Editorial Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
-          {/* Upper Drafting Grid Viewer Stage (Touch-Swipe Enabled) */}
-          {activeShot ? (
-            <section
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="relative flex flex-col items-center border-b border-[#e6e2de] bg-[#f7f4ee] px-3 sm:px-8 pt-5 pb-6 overflow-hidden"
-            >
-              <div
-                className="pointer-events-none absolute inset-0 opacity-45"
-                style={{
-                  backgroundImage: 'radial-gradient(#dfd9cb 1px, transparent 1px)',
-                  backgroundSize: '16px 16px',
-                }}
-              />
-
-              {/* Screen Tab Switcher */}
-              {shots.length > 1 && (
-                <div className="relative z-10 w-full max-w-4xl overflow-x-auto no-scrollbar pb-1.5">
-                  <div className="mx-auto flex w-max items-center gap-1 rounded-xl bg-[#ede8df]/90 p-1">
-                    {shots.map((s, idx) => {
-                      const active = idx === safeIdx;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setShotIdx(idx)}
-                          className={`min-h-[34px] rounded-lg px-3 py-1 font-mono text-[11px] whitespace-nowrap transition-colors ${
-                            active
-                              ? 'bg-[#fdfcf9] font-bold text-[#92361e] shadow-xs'
-                              : 'text-[#56423d] hover:text-[#1c1b19]'
-                          }`}
-                        >
-                          {String(idx + 1).padStart(2, '0')} {s.label || `화면 ${idx + 1}`}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Device / Browser Frame + Arrows */}
-              <div className="relative z-10 mt-3.5 flex w-full max-w-4xl items-center justify-between gap-1.5 sm:gap-5">
-                {shots.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShotIdx((safeIdx - 1 + shots.length) % shots.length)}
-                    className="group flex flex-col items-center gap-1 p-1 text-[#56423d] hover:text-[#92361e] shrink-0 transition-colors"
-                    aria-label="이전 스크린샷"
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dfd9cb] bg-[#fdfcf9] shadow-xs group-hover:bg-[#ffdbd2]">
-                      <ChevronLeft className="h-5 w-5" />
-                    </span>
-                    <span className="hidden md:block font-mono text-[10px]">PREV</span>
-                  </button>
-                ) : (
-                  <div className="hidden sm:block w-10 shrink-0" />
-                )}
-
-                <div className="flex flex-1 justify-center">
-                  {activeShot.layout === 'tall-mobile' ? (
-                    <div className="relative w-full max-w-[330px] overflow-hidden rounded-[28px] border-[6px] border-[#1c1b19] bg-white shadow-[0_16px_36px_rgba(23,22,20,0.18)]">
-                      <div className="h-[430px] overflow-y-auto">
-                        <img
-                          src={activeShot.dataUrl}
-                          alt={activeShot.caption || `${project.name} 화면`}
-                          className="block h-auto w-full"
-                        />
-                      </div>
-                    </div>
-                  ) : activeShot.layout === 'tall-desktop' ? (
-                    <div className="relative w-full max-w-[640px] overflow-hidden rounded-lg border-2 border-[#1c1b19]/85 bg-white shadow-[0_16px_36px_rgba(23,22,20,0.16)]">
-                      <div className="flex h-5 items-center gap-1.5 border-b border-[#e5e2d9] bg-[#f4f1e9] px-3">
-                        <span className="h-2 w-2 rounded-full bg-[#e06c53]" />
-                        <span className="h-2 w-2 rounded-full bg-[#e3b341]" />
-                        <span className="h-2 w-2 rounded-full bg-[#3fb950]" />
-                      </div>
-                      <div className="h-[420px] overflow-y-auto">
-                        <img
-                          src={activeShot.dataUrl}
-                          alt={activeShot.caption || `${project.name} 화면`}
-                          className="block h-auto w-full"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="relative overflow-hidden rounded-lg border border-[#dfd9cb] bg-white shadow-[0_12px_28px_rgba(23,22,20,0.12)]">
-                      <img
-                        src={activeShot.dataUrl}
-                        alt={activeShot.caption || `${project.name} 화면`}
-                        className="block max-h-[430px] w-auto object-contain"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {shots.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShotIdx((safeIdx + 1) % shots.length)}
-                    className="group flex flex-col items-center gap-1 p-1 text-[#56423d] hover:text-[#92361e] shrink-0 transition-colors"
-                    aria-label="다음 스크린샷"
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dfd9cb] bg-[#fdfcf9] shadow-xs group-hover:bg-[#ffdbd2]">
-                      <ChevronRight className="h-5 w-5" />
-                    </span>
-                    <span className="hidden md:block font-mono text-[10px]">NEXT</span>
-                  </button>
-                ) : (
-                  <div className="hidden sm:block w-10 shrink-0" />
-                )}
-              </div>
-
-              {/* Lower Screen Indicator */}
-              <div className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-2 text-center font-mono text-[11px] text-[#56423d]">
-                <span className="font-bold tabular-nums text-[#92361e]">
-                  SCREEN {String(safeIdx + 1).padStart(2, '0')} OF{' '}
-                  {String(shots.length).padStart(2, '0')}
-                </span>
-                <span className="text-[#cfc8bd]" aria-hidden="true">
-                  /
-                </span>
-                <span>{activeShot.caption}</span>
-              </div>
-            </section>
-          ) : (
-            <section className="border-b border-[#e6e2de] bg-[#f7f4ee] px-6 py-8 text-center text-xs text-[#56423d]">
-              등록된 앱 스크린샷이 아직 없습니다.
-            </section>
-          )}
-
-          {/* Lower 2-Column Editorial Notes & Metadata */}
-          <section className="bg-[#fdfcf9] px-5 sm:px-8 py-7 lg:py-9">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
-              {/* Left Main Column (8 cols) */}
-              <div className="lg:col-span-8 space-y-8">
-                {/* 01. Genesis & Purpose */}
-                <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] font-bold tracking-wider text-[#92361e]">
-                    01. GENESIS & PURPOSE
-                  </p>
-                  <h3 className="text-xl font-bold text-[#1c1b19]">만든 배경 & 목적</h3>
-                  <p className="text-[15px] font-medium leading-relaxed text-[#1c1b19]">
-                    {project.summary}
-                  </p>
-                  <p className="text-sm leading-relaxed text-[#56423d]">{project.purpose}</p>
-                </div>
-
-                {/* 02. Architectural Highlights */}
-                <div className="space-y-3 border-t border-[#e6e2de] pt-6">
-                  <p className="font-mono text-[11px] font-bold tracking-wider text-[#92361e]">
-                    02. KEY HIGHLIGHTS
-                  </p>
-                  <h3 className="text-xl font-bold text-[#1c1b19]">주요 특징 및 구성</h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                    {project.highlights.map((highlight, idx) => {
-                      const badgeColor =
-                        idx === 0
-                          ? 'bg-[#ffdbd2] text-[#92361e]'
-                          : idx === 1
-                            ? 'bg-[#ffdf9c] text-[#735b20]'
-                            : 'bg-[#cde9d8] text-[#41594c]';
-                      return (
-                        <div
-                          key={idx}
-                          className="flex flex-col justify-between gap-3 rounded-sm border border-[#e6e2de] bg-[#f8f3ef] p-4"
-                        >
-                          <div
-                            className={`flex h-7 w-7 items-center justify-center rounded-xs font-mono text-xs font-bold tabular-nums ${badgeColor}`}
-                          >
-                            {String(idx + 1).padStart(2, '0')}
-                          </div>
-                          <p className="text-xs leading-relaxed text-[#1c1b19]">{highlight}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Sidebar Column (4 cols) */}
-              <aside className="lg:col-span-4 self-start rounded-sm border border-[#e6e2de] bg-[#f8f3ef] p-5 sm:p-6 space-y-5">
-                <div className="flex items-center justify-between border-b border-[#dfd9cb] pb-3 font-mono text-[11px] tracking-wider text-[#56423d]">
-                  <span className="font-bold">PROJECT METADATA</span>
-                  <span>{project.category}</span>
-                </div>
-
-                <dl className="space-y-4 text-xs">
-                  <div>
-                    <dt className="font-mono text-[10px] tracking-wider text-[#56423d]">
-                      제작 빌더
-                    </dt>
-                    <dd className="mt-1 font-semibold text-[#1c1b19]">{project.builder}</dd>
-                  </div>
-
-                  <div>
-                    <dt className="font-mono text-[10px] tracking-wider text-[#56423d]">
-                      제작 시작 / 최근 수정
-                    </dt>
-                    <dd className="mt-1 font-mono tabular-nums text-[#1c1b19]">
-                      {project.startedAt || '확인 필요'} / {project.updatedAt || '확인 필요'}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt className="font-mono text-[10px] tracking-wider text-[#56423d]">
-                      활용 도구
-                    </dt>
-                    <dd className="mt-1 font-mono text-[#1c1b19]">
-                      {project.tools.length > 0 ? project.tools.join(' · ') : '확인 필요'}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt className="font-mono text-[10px] tracking-wider text-[#56423d]">
-                      앱 태그
-                    </dt>
-                    <dd className="mt-1 font-mono text-[#56423d]">
-                      <span
-                        className={`font-bold ${
-                          getBuilderShortTag(project.builder) === '주니어 빌더'
-                            ? 'text-[#41594c]'
-                            : 'text-[#92361e]'
-                        }`}
-                      >
-                        #{getBuilderShortTag(project.builder)}
-                      </span>
-                      {project.tags.map((tag) => (
-                        <span key={tag}> · #{tag}</span>
-                      ))}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt className="font-mono text-[10px] tracking-wider text-[#56423d]">
-                      현재 상태 & 공개 링크
-                    </dt>
-                    <dd className="mt-1 space-y-1">
-                      <p className="font-medium text-[#41594c]">{project.status}</p>
-                      {project.link.trim() ? (
-                        <div className="space-y-1">
-                          <a
-                            href={project.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-mono text-[#92361e] hover:underline break-all"
-                          >
-                            <span>{project.link}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
-                          </a>
-                          {project.pendingUrl && (
-                            <p className="font-mono text-[11px] text-[#56423d] break-all">
-                              단축 주소: {project.pendingUrl}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="inline-flex items-center gap-1.5 text-[#735b20]">
-                          <Lock className="h-3.5 w-3.5 shrink-0" />
-                          <span>{project.linkNote || '실사용 중이라 배포 주소는 비공개입니다'}</span>
-                        </p>
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="flex items-center justify-between border-t border-[#dfd9cb] pt-3 font-mono text-[10px] text-[#56423d]">
-                  <span>ARCHIVE INDEX</span>
-                  <span>SPEC #{project.number}</span>
-                </div>
-              </aside>
-            </div>
-          </section>
-        </div>
-
-        {/* Bottom Utility Footer (Sticky Mobile Thumb Zone) */}
-        <div className="flex items-center justify-between gap-3 border-t border-[#dfd9cb] bg-[#f4f0e8] px-4 sm:px-8 py-3 pb-safe shrink-0">
-          <div className="hidden sm:flex items-center gap-3 font-mono text-[11px] text-[#56423d]">
-            <span>FAMILY MAKER SPECIFICATION SHEET</span>
-            <span className="text-[#c8bdb7]" aria-hidden="true">
-              |
-            </span>
-            <span>ESC 또는 바깥 클릭으로 닫기</span>
-          </div>
-
-          <div className="flex w-full sm:w-auto items-center justify-end gap-2">
-            {project.link.trim() && (
-              <a
-                href={project.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 sm:flex-initial inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#92361e] px-4 py-2 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] transition-colors whitespace-nowrap"
-              >
-                <span>앱 열기</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors shrink-0 ${
-                project.link.trim()
-                  ? 'border border-[#dfd9cb] bg-[#ffffff] text-[#1c1b19] hover:bg-[#ece7e3]'
-                  : 'flex-1 sm:flex-initial bg-[#92361e] text-[#fdf8f5] hover:bg-[#b24d33]'
-              }`}
-            >
-              확인 완료
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

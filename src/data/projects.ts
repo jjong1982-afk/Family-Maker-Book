@@ -104,11 +104,13 @@ export const PORTFOLIO_BRAND = {
       roleKo: '수석 빌더',
       roleEn: 'Lead Builder',
       description: '직접 만들어 보고 고쳐 나가는 작업실의 중심',
+      avatarUrl: '/assets/aistudio/lead_builder_avatar.png',
     },
     {
       roleKo: '주니어 빌더',
       roleEn: 'Junior Builder',
       description: '수석 빌더 옆에서 함께 만들고 고쳐 나가는 든든한 동료',
+      avatarUrl: '/assets/aistudio/junior_builder_avatar.png',
     },
   ],
 } as const;

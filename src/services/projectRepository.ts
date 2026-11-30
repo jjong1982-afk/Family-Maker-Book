@@ -25,6 +25,7 @@ import {
   ProjectFilterGroup,
   ProjectTheme,
   sanitizeProjectId,
+  sanitizePublicProject,
   sortProjectsChronologically,
   toPrivateAppPayload,
   toShowcasePayload,
@@ -215,7 +216,9 @@ export function subscribePublicShowcase(
     (snapshot) => {
       const firestoreMap = new Map<string, ManagedProject>();
       for (const d of snapshot.docs) {
-        const normalized = normalizeManagedProject(d.data() as Record<string, unknown>, d.id);
+        const normalized = sanitizePublicProject(
+          normalizeManagedProject(d.data() as Record<string, unknown>, d.id)
+        );
         firestoreMap.set(normalized.id, normalized);
       }
 
@@ -223,7 +226,7 @@ export function subscribePublicShowcase(
       const merged = new Map<string, ManagedProject>(firestoreMap);
       for (const initial of INITIAL_PROJECTS) {
         if (!merged.has(initial.id) && initial.isPublished) {
-          merged.set(initial.id, initial);
+          merged.set(initial.id, sanitizePublicProject(initial));
         }
       }
 
@@ -425,7 +428,8 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           : cleanId === 'sol-daye-study'
             ? {
                 ...localProj,
-                isPublished: false,
+                isPublished: true,
+                linkNote: defMatch?.linkNote || '실사용 중이라 배포 주소는 비공개입니다',
                 safetyOrCheckNote: defMatch?.safetyOrCheckNote || localProj.safetyOrCheckNote,
               }
             : cleanId === 'family-maker-book' &&
@@ -511,8 +515,12 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
     if (
       cleanId === 'sol-daye-study' ||
       cleanId === 'zami-research' ||
+      cleanId === 'my-score-snu' ||
       cleanId === 'price-tracker' ||
+      cleanId === 'k-pyramid' ||
       cleanId === 'pdf-to-jpg' ||
+      cleanId === 'wrong-way' ||
+      cleanId === 'mini-motorways' ||
       cleanId === 'family-maker-book' ||
       cleanId === 'jinan-fresh' ||
       cleanId === 'filter-note'
@@ -531,8 +539,14 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
             : normalized.screenshots,
       };
       let needsAppPatch = hasPlaceholderOnly || normalized.screenshots.length === 0;
+      let needsShowcasePatch = false;
 
       if (cleanId === 'sol-daye-study') {
+        const showcaseStillHasLink = Boolean(
+          existingShowcaseDoc &&
+            typeof existingShowcaseDoc.link === 'string' &&
+            existingShowcaseDoc.link.trim().length > 0
+        );
         if (
           !normalized.link ||
           normalized.publishPlatform !== 'Vercel' ||
@@ -540,8 +554,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           normalized.googleAccount === 'jjong1982@gmail.com' ||
           normalized.vercelProject !== 'sol-daye-study-app' ||
           !normalized.architectureNote.includes('sol-daye-study-app.vercel.app') ||
-          (normalized.isPublished !== false &&
-            !normalized.safetyOrCheckNote.includes('관리자 전용 비공개'))
+          normalized.isPublished !== true ||
+          normalized.linkNote !== defProj.linkNote ||
+          showcaseStillHasLink
         ) {
           nextPatched = {
             ...nextPatched,
@@ -558,11 +573,10 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
               : [...normalized.tools, 'Vercel'],
             architectureNote: defProj.architectureNote,
             safetyOrCheckNote: defProj.safetyOrCheckNote,
-            isPublished: normalized.safetyOrCheckNote.includes('관리자 전용 비공개')
-              ? normalized.isPublished
-              : false,
+            isPublished: true,
           };
           needsAppPatch = true;
+          needsShowcasePatch = true;
         }
       } else if (cleanId === 'zami-research') {
         if (
@@ -588,8 +602,14 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           };
           needsAppPatch = true;
         }
+      } else if (cleanId === 'my-score-snu') {
+        if (normalized.number !== '04') {
+          nextPatched = { ...nextPatched, number: '04' };
+          needsAppPatch = true;
+        }
       } else if (cleanId === 'price-tracker') {
         if (
+          normalized.number !== '05' ||
           !normalized.link ||
           normalized.publishPlatform !== 'AI Studio' ||
           !normalized.aiStudioAccount ||
@@ -599,6 +619,7 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
         ) {
           nextPatched = {
             ...nextPatched,
+            number: '05',
             link: normalized.link || defProj.link,
             linkNote: defProj.linkNote,
             status: defProj.status,
@@ -616,25 +637,63 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           };
           needsAppPatch = true;
         }
+      } else if (cleanId === 'k-pyramid') {
+        if (
+          normalized.number !== '06' ||
+          normalized.builder !== '주니어 빌더 (Junior Builder)' ||
+          normalized.creator !== 'junior' ||
+          !normalized.architectureNote.includes('주니어 빌더 제작')
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            number: '06',
+            builder: '주니어 빌더 (Junior Builder)',
+            creator: 'junior',
+            status: defProj.status,
+            architectureNote: defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'pdf-to-jpg') {
+        if (normalized.number !== '07' || !normalized.architectureNote.includes('Codex')) {
+          nextPatched = {
+            ...nextPatched,
+            number: '07',
+            architectureNote: defProj.architectureNote,
+          };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'wrong-way') {
+        if (normalized.number !== '08') {
+          nextPatched = { ...nextPatched, number: '08' };
+          needsAppPatch = true;
+        }
+      } else if (cleanId === 'mini-motorways') {
+        if (normalized.number !== '09') {
+          nextPatched = { ...nextPatched, number: '09' };
+          needsAppPatch = true;
+        }
       } else if (cleanId === 'family-maker-book') {
         if (
+          normalized.number !== '10' ||
           normalized.publishPlatform !== 'Vercel' ||
           normalized.aiStudioAccount !== 'parksuna278@gmail.com' ||
-          normalized.githubAccount !== 'parksuna278@gmail.com' ||
+          normalized.githubAccount !== 'jjong1982@gmail.com' ||
           normalized.vercelAccount !== 'jjong1982@gmail.com' ||
           normalized.vercelProject !== 'family-maker-book' ||
           normalized.link !== defProj.link ||
           normalized.googleAccount === 'paris11741@gmail.com' ||
-          !normalized.architectureNote.includes('AI Studio · GitHub · Firebase 계정: parksuna278@gmail.com') ||
+          !normalized.architectureNote.includes('GitHub · Vercel 계정: jjong1982@gmail.com') ||
           !normalized.tools.includes('Vercel')
         ) {
           nextPatched = {
             ...nextPatched,
+            number: '10',
             status: defProj.status,
             publishPlatform: 'Vercel',
             link: defProj.link,
             aiStudioAccount: 'parksuna278@gmail.com',
-            githubAccount: 'parksuna278@gmail.com',
+            githubAccount: 'jjong1982@gmail.com',
             vercelAccount: 'jjong1982@gmail.com',
             firebaseAccount: 'parksuna278@gmail.com',
             googleAccount:
@@ -656,6 +715,7 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
         }
       } else if (cleanId === 'jinan-fresh') {
         if (
+          normalized.number !== '11' ||
           !normalized.link ||
           normalized.publishPlatform !== 'AI Studio' ||
           !normalized.aiStudioAccount ||
@@ -663,6 +723,7 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
         ) {
           nextPatched = {
             ...nextPatched,
+            number: '11',
             link: normalized.link || defProj.link,
             publishPlatform: normalized.publishPlatform || 'AI Studio',
             aiStudioAccount: normalized.aiStudioAccount || 'songjung1011201@gmail.com',
@@ -674,16 +735,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           };
           needsAppPatch = true;
         }
-      } else if (cleanId === 'pdf-to-jpg') {
-        if (!normalized.architectureNote.includes('Codex')) {
-          nextPatched = {
-            ...nextPatched,
-            architectureNote: defProj.architectureNote,
-          };
-          needsAppPatch = true;
-        }
       } else if (cleanId === 'filter-note') {
         if (
+          normalized.number !== '12' ||
           normalized.aiStudioAccount !== 'parksuna278@gmail.com' ||
           normalized.githubAccount !== 'parksuna278@gmail.com' ||
           normalized.vercelAccount !== 'jjong1982@gmail.com' ||
@@ -694,6 +748,7 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
         ) {
           nextPatched = {
             ...nextPatched,
+            number: '12',
             name: defProj.name,
             type: defProj.type,
             publishPlatform: 'Vercel',
@@ -720,7 +775,7 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
       const needsShowcaseCreate = nextPatched.isPublished !== false && !existingShowcaseDoc;
       const needsShowcaseDelete = nextPatched.isPublished === false && Boolean(existingShowcaseDoc);
 
-      if (needsAppPatch || needsShowcaseCreate || needsShowcaseDelete) {
+      if (needsAppPatch || needsShowcasePatch || needsShowcaseCreate || needsShowcaseDelete) {
         const appsMeta = resolveDocMeta(existingRaw, user.uid);
         const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
         const syncedAtVal = serverTimestamp();

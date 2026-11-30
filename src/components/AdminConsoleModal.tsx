@@ -145,7 +145,7 @@ function createBlankProject(nextNumber: string): ManagedProject {
     screenshots: [],
     publishPlatform: 'AI Studio',
     aiStudioAccount: 'parksuna278@gmail.com',
-    githubAccount: 'parksuna278@gmail.com',
+    githubAccount: 'jjong1982@gmail.com',
     vercelAccount: 'jjong1982@gmail.com',
     firebaseAccount: '',
     googleAccount: '',
@@ -547,7 +547,7 @@ export function AdminConsoleModal({
                 <div className="flex items-center justify-between gap-2 border-b border-[#e6e2de] pb-2">
                   <div>
                     <span className="font-mono text-[10px] font-bold text-[#92361e]">
-                      DEPLOYMENT GUIDE · GitHub(parksuna278) → Vercel(jjong1982)
+                      DEPLOYMENT GUIDE · GitHub/Vercel(jjong1982)
                     </span>
                     <h3 className="text-sm font-bold text-[#1c1b19]">
                       온가족 메이커북 GitHub + Vercel 자동 배포 전환 체크리스트
@@ -567,11 +567,11 @@ export function AdminConsoleModal({
                     <span className="font-mono text-[10px] font-bold text-[#92361e]">
                       STEP 01 · GitHub 연결
                     </span>
-                    <p className="font-semibold text-[#1c1b19]">parksuna278@gmail.com 저장소 연결·푸시</p>
+                    <p className="font-semibold text-[#1c1b19]">jjong1982@gmail.com 저장소 연결·푸시</p>
                     <p className="text-[11px] leading-relaxed text-[#56423d]">
                       AI Studio 우측 상단의 <strong>GitHub sync</strong>(또는 ZIP 다운로드 후{' '}
                       <code className="font-mono">git push</code>)로{' '}
-                      <code className="font-mono">parksuna278@gmail.com</code> 계정의{' '}
+                      <code className="font-mono">jjong1982@gmail.com</code> 계정의{' '}
                       <code className="font-mono">family-maker-book</code> 저장소에 올립니다.
                     </p>
                   </div>

@@ -12,6 +12,8 @@ export type CreatorType = 'me' | 'junior' | 'together';
 export const PUBLISH_PLATFORM_PRESETS = [
   'AI Studio',
   'Vercel',
+  'Netlify',
+  'Bolt',
   'Firebase Hosting',
   'GitHub Pages',
   '로컬 빌드 (Windows)',
@@ -23,9 +25,12 @@ export const TOOL_PRESETS = [
   'Gemini',
   'GPT',
   'Codex',
+  'Bolt',
   '안티그래비티(Antigravity)',
   'Stitch',
   'Firebase',
+  'Vercel',
+  'Netlify',
   'React',
   'Tailwind CSS',
   'Visual Studio Code',
@@ -112,7 +117,7 @@ export const PORTFOLIO_BRAND = {
  * 프로젝트 소개, 상태, 제작 시작일, 활용 도구, 확인된 링크, 스크린샷을 관리하는 기본 목록입니다.
  * - 시작일(startedAt)은 확인된 날짜만 기재하며, 최근 수정일(updatedAt)은 확인 전까지 빈 문자열('')로 둡니다.
  * - link는 외부 공개 안전성과 접근 권한이 확인된 경우에만 입력합니다.
- * - 제작 시작일 연대기 순(2026.10.06 → 10.08 → 10.26 → 10.28 → 11.17 → 11.24)으로 정렬되어 있습니다.
+ * - 제작 시작일 연대기 순(2026.10.06 → 10.08 → 10.26 → 10.28 → 11.04 → 11.17 → 11.24 → 11.29)으로 정렬되어 있습니다.
  */
 export const INITIAL_PROJECTS: ManagedProject[] = [
   {
@@ -138,7 +143,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     firebaseProjectId: '',
     architectureNote:
       'jjong1982@gmail.com Vercel 계정 배포 · 배포주소: https://sol-daye-study-app.vercel.app/parent (부모) · https://sol-daye-study-app.vercel.app/sol (솔이) · https://sol-daye-study-app.vercel.app/daye (다예)',
-    isPublished: false,
+    isPublished: true,
     visualLabel: 'STUDY LEDGER',
     visualCaption: '공부 적립 · 기기 시간 관리',
     summary:
@@ -153,11 +158,11 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     tags: ['가족용 웹 앱', '학습 기록', '실시간 반영'],
     tools: ['Gemini', 'PowerShell', 'Visual Studio Code', 'Vercel'],
     link: 'https://sol-daye-study-app.vercel.app/parent',
-    linkNote: '관리자 모드 전용 · 비공개 운영 중',
+    linkNote: '실사용 중이라 배포 주소는 비공개입니다',
     startedAt: '2026.10.06',
     updatedAt: '',
     safetyOrCheckNote:
-      '관리자 전용 비공개(/apps 전용) · 가족 실제 사용 중으로 공개 전시관 노출 제외 (배포 주소는 관리 콘솔에서만 열람)',
+      '전시관 공개 · 배포 주소만 실사용 중으로 비공개 (/apps 전용 열람)',
     screenshots: [
       {
         id: 'sol-daye-home',
@@ -296,8 +301,86 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     ],
   },
   {
-    id: 'my-score-snu',
+    id: 'omona-routine',
     number: '03',
+    name: '오모나! – 갓생 루틴 인증',
+    category: 'LIFESTYLE · ROUTINE',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '루틴 타이머 · 인증 웹 앱',
+    status: '라이브 배포 중 · Bolt 퍼블리시',
+    theme: 'zami',
+    publishPlatform: 'Bolt',
+    aiStudioAccount: 'sorian738@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: '',
+    googleAccount: 'sorian738@gmail.com',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · AI Studio(sorian738@gmail.com) 구상 및 Bolt(sorian738@gmail.com) 퍼블리시 (https://godsaeng-routine-web-xxuc.bolt.host/) · 운동 8종·공부 7종 루틴 타이머, 인증 피드·리액션, 연속 달성(스트릭)·휴식 방패·6종 뱃지 보관함, 주간 리포트 및 PWA 설치 지원',
+    isPublished: true,
+    visualLabel: 'OMONA! ROUTINE',
+    visualCaption: '운동·공부 타이머 · 갓생 루틴 인증',
+    summary:
+      '운동과 공부 루틴 시간을 타이머로 측정하고, 완료 즉시 피드에 인증해 연속 달성 기록과 뱃지·주간 리포트를 쌓아가는 주니어 빌더의 루틴 인증 웹 앱입니다.',
+    purpose:
+      '혼자 다짐만 하다 멈추기 쉬운 운동·공부 습관을 실시간 스톱워치 기록과 인증 피드, 스트릭·휴식 방패·뱃지 보상 시스템으로 재미있게 꾸준히 이어가기 위해 만들었습니다.',
+    highlights: [
+      '운동 8종(헬스·러닝·홈트레이닝·요가·사이클·수영·등산·복싱) 및 공부 7종(코딩·독서·외국어·자격증·글쓰기·강의 수강·문제 풀이) 카테고리별 실시간 루틴 타이머',
+      '타이머 측정 후 일시정지·완료 및 원터치 "인증하러 가기" 흐름과 오모나! 소셜 피드·리액션 공유',
+      '연속 달성 일수(스트릭), 스트릭 보호용 휴식 방패, 6종 도전 뱃지 보관함, 주간 리포트 및 PWA 홈 화면 설치 지원',
+    ],
+    tags: ['갓생루틴', '루틴타이머', '인증피드', '주니어빌더'],
+    tools: ['AI Studio', 'Bolt'],
+    link: 'https://godsaeng-routine-web-xxuc.bolt.host/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 4장 보기)',
+    startedAt: '2026.10.24',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'Bolt 라이브 주소 및 크롭 편집된 모바일 스크린샷 4장 연결 완료 · sorian738@gmail.com 계정 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'omona-study',
+        dataUrl: '/assets/aistudio/omona_study_clean.png',
+        label: '공부 타이머 · 인증',
+        caption:
+          '공부 루틴 타이머 화면 — 코딩·독서·외국어 등 7개 세부 종목 선택, 실시간 스톱워치 및 인증하러 가기 버튼',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'omona-profile',
+        dataUrl: '/assets/aistudio/omona_profile_clean.png',
+        label: '프로필 · 뱃지',
+        caption:
+          '프로필 및 뱃지 보관함 — 연속 달성 스트릭, 휴식 방패, 총 인증·총 시간·리액션 통계, 6종 뱃지 및 주간 리포트',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'omona-workout',
+        dataUrl: '/assets/aistudio/omona_workout_clean.png',
+        label: '운동 타이머',
+        caption:
+          '운동 루틴 타이머 화면 — 헬스·러닝·홈트레이닝·요가 등 8개 운동 카테고리별 측정 인터페이스',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'omona-feed',
+        dataUrl: '/assets/aistudio/omona_feed_clean.png',
+        label: '오모나! 피드',
+        caption:
+          '오모나! 인증 피드 — 타이머에서 기록한 루틴을 인증글로 올리고 함께 확인하는 피드 화면',
+        layout: 'tall-mobile',
+      },
+    ],
+  },
+  {
+    id: 'my-score-snu',
+    number: '04',
     name: '내점수면 (내 점수면 서울대 갈 수 있을까?)',
     category: 'EDU · QUIZ & AI',
     filterGroup: '웹 앱',
@@ -366,7 +449,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'price-tracker',
-    number: '04',
+    number: '05',
     name: '음료·식자재 최저가 트래커',
     category: 'LIVING · PRICE',
     filterGroup: '웹 앱',
@@ -435,8 +518,86 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     ],
   },
   {
+    id: 'k-pyramid',
+    number: '06',
+    name: '지식의 피라미드 (Pyramid of Knowledge)',
+    category: 'EDU · QUIZ',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '상식 테스트 웹 앱',
+    status: '라이브 배포 중 · 주니어 빌더 제작',
+    theme: 'edu',
+    publishPlatform: 'AI Studio',
+    aiStudioAccount: 'sorian738@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: '',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · sorian738@gmail.com 계정으로 AI Studio에서 제작·퍼블리시 (Cloud Run: https://k-pyramid-623277293720.asia-south1.run.app/) · 4단계 피라미드 · 15초 타이머 · 중복 절대 차단(No-Repeat Engine) 상식 테스트 웹 앱',
+    isPublished: true,
+    visualLabel: 'PYRAMID OF KNOWLEDGE',
+    visualCaption: '단계별 상식 테스트 · 지식의 탑',
+    summary:
+      '다양한 분야의 상식 문제를 풀며 기초부터 심화까지 단계별로 지식의 탑을 쌓아가는 상식 퀴즈·테스트 웹 앱입니다.',
+    purpose:
+      '가볍게 상식 실력을 테스트하고 싶은 사용자부터 단계별 퀴즈로 새로운 지식을 쌓거나 친구·지인과 상식 점수 및 도달 단계를 비교하며 즐기기 위해 만들었습니다.',
+    highlights: [
+      '피라미드형 단계 진행: 초급·중급·고급 단계별 퀴즈와 15초 타이머, 중복 절대 차단 엔진으로 성취감 중심 구성',
+      '상식 테스트 마스터: 언어/맞춤법·역사/문화·사회/법률 문제 풀이와 오늘의 상식 팁, 오답 노트·북마크 지원',
+      '웹 기반 즉시 실행: 별도 설치 없이 모바일과 PC 브라우저에서 바로 접속해 플레이 가능',
+    ],
+    tags: ['상식테스트', '퀴즈웹앱', '단계별학습', '지식의피라미드'],
+    tools: ['AI Studio', 'Gemini', 'React', 'Tailwind CSS'],
+    link: 'https://k-pyramid-623277293720.asia-south1.run.app/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 4장 보기)',
+    startedAt: '2026.11.04',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'AI Studio 라이브 주소 및 크롭 편집된 모바일 스크린샷 4장 연결 완료 · sorian738@gmail.com 계정 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'k-pyramid-home',
+        dataUrl: '/assets/aistudio/k_pyramid_home_clean.png',
+        label: '메인 홈',
+        caption:
+          '지식의 피라미드 메인 홈 — 실시간 성적 백분위, 오늘의 상식 팁, 초급·중급·고급 난이도 선택 및 15초 타이머',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'k-pyramid-beginner',
+        dataUrl: '/assets/aistudio/k_pyramid_beginner_clean.png',
+        label: '초급 · 언어/맞춤법',
+        caption:
+          '초급 단계 퀴즈 화면 — 언어/맞춤법 문항, 15초 카운트다운 게이지 및 연속 정답 표시',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'k-pyramid-intermediate',
+        dataUrl: '/assets/aistudio/k_pyramid_intermediate_clean.png',
+        label: '중급 · 역사/문화',
+        caption:
+          '중급 단계 퀴즈 화면 — 한국사·문화유산 상식 문제 풀이 및 북마크 기능',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'k-pyramid-advanced',
+        dataUrl: '/assets/aistudio/k_pyramid_advanced_clean.png',
+        label: '고급 · 사회/법률',
+        caption:
+          '고급 단계 퀴즈 화면 — 사회·법률 심화 상식 문항 및 4지선다 테스트 인터페이스',
+        layout: 'tall-mobile',
+      },
+    ],
+  },
+  {
     id: 'pdf-to-jpg',
-    number: '05',
+    number: '07',
     name: 'PDF to JPG',
     category: 'WINDOWS · UTILITY',
     filterGroup: 'Windows 앱',
@@ -489,8 +650,148 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     ],
   },
   {
+    id: 'wrong-way',
+    number: '08',
+    name: 'WRONG WAY – 반대로 게임',
+    category: 'GAME · REACTION',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '두뇌 반응 웹 게임',
+    status: '라이브 배포 중 · Netlify 퍼블리시',
+    theme: 'edu',
+    publishPlatform: 'Netlify',
+    aiStudioAccount: '',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: '',
+    googleAccount: 'sorian738@gmail.com',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · GPT(sorian738@gmail.com) 활용 · Netlify 배포 (https://roaring-sherbet-179896.netlify.app/) · 일반모드(상하좌우 4방향 · 1.8초) & 하드모드(대각선 포함 8방향 · 1.2초) · 색깔 반대 버튼 모드 지원',
+    isPublished: true,
+    visualLabel: 'WRONG WAY',
+    visualCaption: '반대 방향·반대 색 · 두뇌 반응 게임',
+    summary:
+      '화면에 나타나는 화살표 방향이나 색깔을 확인하고, 그 정반대 방향·반대 색 버튼을 제한시간 내에 빠르게 누르는 주니어 빌더의 두뇌 반응 웹 게임입니다.',
+    purpose:
+      '화살표가 가리키는 방향 그대로 누르면 틀리고 반드시 정반대 방향(↑↔↓, ←↔→, 대각선 ↖↔↘, ↗↔↙)을 눌러야 하는 규칙으로, 일반 모드(4방향·1.8초)와 하드 모드(8방향·1.2초)를 통해 빠른 판단력과 반응 속도를 기르기 위해 만들었습니다.',
+    highlights: [
+      '반대로 화살표 모드: 화면 중앙 화살표의 정반대 방향(상하좌우 4방향 및 대각선 8방향)을 제한시간 내 빠르게 선택',
+      '일반 모드(4방향 · 1.8초)와 하드 모드(8방향 · 1.2초), 화면 색의 반대 색을 누르는 색깔 버튼 모드 제공',
+      '점수·콤보·배수 시스템(5콤보 보너스), 최고 점수/오늘의 도전 기기 저장 및 효과음 On/Off 지원',
+    ],
+    tags: ['두뇌반응게임', '반대로게임', '주니어빌더', 'Netlify'],
+    tools: ['GPT', 'Netlify'],
+    link: 'https://roaring-sherbet-179896.netlify.app/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 3장 보기)',
+    startedAt: '2026.11.20',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'Netlify 라이브 주소 및 크롭 편집된 모바일 스크린샷 3장 연결 완료 · sorian738@gmail.com 계정 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'wrong-way-home',
+        dataUrl: '/assets/aistudio/wrong_way_home_clean.png',
+        label: '메인 홈 · 내 기록',
+        caption:
+          'WRONG WAY – 반대로 게임 메인 홈 — 반대로/색깔 버튼 모드 선택 및 최고 점수·플레이 횟수·오늘의 도전 기록',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'wrong-way-arrow',
+        dataUrl: '/assets/aistudio/wrong_way_arrow_clean.png',
+        label: '반대로 · 8방향 하드',
+        caption:
+          '하드모드 화살표 플레이 화면 — 대각선 포함 8방향 반대 방향 버튼, 콤보·배수 및 제한시간 게이지',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'wrong-way-color',
+        dataUrl: '/assets/aistudio/wrong_way_color_clean.png',
+        label: '색깔 버튼 · 하드',
+        caption:
+          '색깔 버튼 하드모드 화면 — 중앙에 제시된 색깔의 반대 색 버튼을 빠르게 선택하는 두뇌 반응 테스트',
+        layout: 'tall-mobile',
+      },
+    ],
+  },
+  {
+    id: 'mini-motorways',
+    number: '09',
+    name: '미니 모터웨이즈',
+    category: 'GAME · SIMULATION',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '도시 교통망 시뮬레이션 게임',
+    status: '라이브 배포 중 · Bolt 퍼블리시',
+    theme: 'study',
+    publishPlatform: 'Bolt',
+    aiStudioAccount: '',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: '',
+    googleAccount: 'sorian738@gmail.com',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · Bolt(sorian738@gmail.com) 퍼블리시 (https://mini-motorways-web-a-jvk0.bolt.host/) · 도로·다리·로터리·고속도로·신호등·삭제 도구, 주간 보급품 선택, 야간 모드·배속·효과음·터치 줌 지원',
+    isPublished: true,
+    visualLabel: 'MINI MOTORWAYS',
+    visualCaption: '도시 교통망 설계 · 두뇌 시뮬레이션',
+    summary:
+      '같은 색상의 집과 건물을 도로로 이어 도시 교통망을 설계하고, 차가 막히기 전에 더 많은 사람을 목적지로 운송하는 주니어 빌더의 두뇌 시뮬레이션 게임입니다.',
+    purpose:
+      '도로·다리·로터리·고속도로·신호등을 적재적소에 배치하고 매주 주간 보급품을 선택하며, 도시 교통 흐름과 병목 해소 전략을 직접 실험해 보기 위해 만들었습니다.',
+    highlights: [
+      '6가지 교통 설계 도구: 터치 드래그 도로, 강을 건너는 다리, 로터리, 직통 고속도로, 신호등, 철거 자원 회수 지원',
+      '매주 주간 보급품 선택(로터리 +1 & 도로 +10 / 도로 +20 등)으로 도시 교통망 확장',
+      '야간 모드, 효과음·배속 조절, 최고 운송 기록 저장 및 두 손가락 확대·축소 터치 조작 지원',
+    ],
+    tags: ['두뇌시뮬레이션', '미니모터웨이즈', '주니어빌더', 'Bolt'],
+    tools: ['Bolt'],
+    link: 'https://mini-motorways-web-a-jvk0.bolt.host/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 3장 보기)',
+    startedAt: '2026.11.21',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'Bolt 라이브 주소 및 크롭 편집된 모바일 스크린샷 3장 연결 완료 · sorian738@gmail.com 계정 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'mini-motorways-play',
+        dataUrl: '/assets/aistudio/mini_motorways_play_clean.png',
+        label: '도시 교통 설계',
+        caption:
+          '미니 모터웨이즈 플레이 화면 — 같은 색 집·건물 도로 연결, 강 다리 건설 및 하단 6종 설계 도구 바',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'mini-motorways-home',
+        dataUrl: '/assets/aistudio/mini_motorways_home_clean.png',
+        label: '게임 안내 · 시작',
+        caption:
+          '미니 모터웨이즈 시작 화면 — 도로·다리·로터리·신호등·고속도로·삭제 규칙 안내 및 최고 기록 표시',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'mini-motorways-weekly',
+        dataUrl: '/assets/aistudio/mini_motorways_weekly_clean.png',
+        label: '주간 보급품 선택',
+        caption:
+          '1주차 완료 보상 선택 화면 — 로터리 +1 & 도로 +10 또는 도로 +20 중 전략 선택',
+        layout: 'tall-mobile',
+      },
+    ],
+  },
+  {
     id: 'family-maker-book',
-    number: '06',
+    number: '10',
     name: '온가족 메이커북 (Family Maker Book)',
     category: 'ARCHIVE · PORTFOLIO',
     filterGroup: '웹 앱',
@@ -501,7 +802,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     theme: 'family',
     publishPlatform: 'Vercel',
     aiStudioAccount: 'parksuna278@gmail.com',
-    githubAccount: 'parksuna278@gmail.com',
+    githubAccount: 'jjong1982@gmail.com',
     vercelAccount: 'jjong1982@gmail.com',
     firebaseAccount: 'parksuna278@gmail.com',
     googleAccount: '',
@@ -510,7 +811,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     vercelProject: 'family-maker-book',
     firebaseProjectId: 'ai-studio-applet-webapp-e8181',
     architectureNote:
-      'AI Studio · GitHub · Firebase 계정: parksuna278@gmail.com (저장소: family-maker-book) · Vercel 계정: jjong1982@gmail.com (family-maker-book) · Firebase 프로젝트: ai-studio-applet-webapp-e8181 · 공개 전시관(/showcase)과 비공개 통합 관리 콘솔(/apps) 분리 동기화',
+      'AI Studio · Firebase 계정: parksuna278@gmail.com · GitHub · Vercel 계정: jjong1982@gmail.com (family-maker-book) · Firebase 프로젝트: ai-studio-applet-webapp-e8181 · 공개 전시관(/showcase)과 비공개 통합 관리 콘솔(/apps) 분리 동기화',
     isPublished: true,
     visualLabel: 'FAMILY MAKER BOOK',
     visualCaption: '가족 도구 아카이브 · 통합 관리 콘솔',
@@ -544,7 +845,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'jinan-fresh',
-    number: '07',
+    number: '11',
     name: '진안프레쉬유통',
     category: 'CORPORATE · AGRI',
     filterGroup: '웹 앱',
@@ -606,7 +907,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'filter-note',
-    number: '08',
+    number: '12',
     name: '필터노트 (FilterNote)',
     category: 'OPERATIONS · FILTER',
     filterGroup: '웹 앱',
@@ -714,6 +1015,29 @@ export function normalizeScreenshots(raw: unknown): ProjectScreenshot[] {
   return results;
 }
 
+export function isPublicDeployLinkPrivate(project: {
+  id: string;
+  linkNote?: string;
+  safetyOrCheckNote?: string;
+}): boolean {
+  const cleanId = sanitizeProjectId(project.id);
+  return (
+    cleanId === 'sol-daye-study' ||
+    Boolean(project.linkNote && project.linkNote.includes('배포 주소는 비공개')) ||
+    Boolean(project.safetyOrCheckNote && project.safetyOrCheckNote.includes('배포 주소만'))
+  );
+}
+
+export function sanitizePublicProject<T extends PortfolioProject>(project: T): T {
+  if (!isPublicDeployLinkPrivate(project)) return project;
+  return {
+    ...project,
+    link: '',
+    pendingUrl: '',
+    linkNote: '실사용 중이라 배포 주소는 비공개입니다',
+  };
+}
+
 export function toShowcasePayload(
   project: ManagedProject,
   ownerUid: string,
@@ -721,6 +1045,7 @@ export function toShowcasePayload(
   syncedAtValue: unknown
 ): Record<string, unknown> {
   const cleanId = sanitizeProjectId(project.id);
+  const hideLink = isPublicDeployLinkPrivate(project);
   const cleanName = (project.name || '').trim().slice(0, 120) || '이름 없는 앱';
   const payload: Record<string, unknown> = {
     id: cleanId,
@@ -740,8 +1065,10 @@ export function toShowcasePayload(
     highlights: (project.highlights || []).map((h) => String(h).slice(0, 300)).slice(0, 10),
     tags: (project.tags || []).map((t) => String(t).slice(0, 50)).slice(0, 12),
     tools: (project.tools || []).map((t) => String(t).slice(0, 60)).slice(0, 15),
-    link: (project.link || '').trim().slice(0, 500),
-    linkNote: (project.linkNote || '').trim().slice(0, 200),
+    link: hideLink ? '' : (project.link || '').trim().slice(0, 500),
+    linkNote: hideLink
+      ? '실사용 중이라 배포 주소는 비공개입니다'
+      : (project.linkNote || '').trim().slice(0, 200),
     startedAt: (project.startedAt || '').trim().slice(0, 30),
     updatedAt: (project.updatedAt || '').trim().slice(0, 30),
     screenshots: normalizeScreenshots(project.screenshots),
@@ -749,7 +1076,7 @@ export function toShowcasePayload(
     createdAt: createdAtValue,
     syncedAt: syncedAtValue,
   };
-  if (project.pendingUrl && project.pendingUrl.trim()) {
+  if (!hideLink && project.pendingUrl && project.pendingUrl.trim()) {
     payload.pendingUrl = project.pendingUrl.trim().slice(0, 500);
   }
   return payload;

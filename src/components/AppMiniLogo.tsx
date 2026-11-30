@@ -1,0 +1,333 @@
+import type { PortfolioProject } from '../data/projects';
+
+interface AppMiniLogoProps {
+  project: Pick<PortfolioProject, 'id' | 'theme' | 'filterGroup' | 'name'>;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+const SIZE_CLASSES: Record<NonNullable<AppMiniLogoProps['size']>, string> = {
+  sm: 'h-8 w-8 rounded-[9px]',
+  md: 'h-10 w-10 rounded-[11px]',
+  lg: 'h-12 w-12 rounded-[13px]',
+};
+
+export function AppMiniLogo({
+  project,
+  size = 'md',
+  className = '',
+}: AppMiniLogoProps) {
+  const boxClass = `relative inline-flex shrink-0 items-center justify-center overflow-hidden shadow-[0_2px_6px_rgba(28,27,25,0.12)] ring-1 ring-black/8 ${SIZE_CLASSES[size]} ${className}`;
+
+  switch (project.id) {
+    case 'omona-routine':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="omonaBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#162825" />
+                <stop offset="100%" stopColor="#0f1417" />
+              </linearGradient>
+              <linearGradient id="omonaFlame" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stopColor="#ffd166" />
+                <stop offset="55%" stopColor="#ff6b35" />
+                <stop offset="100%" stopColor="#e63946" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#omonaBg)" />
+            <circle
+              cx="20"
+              cy="20"
+              r="14.5"
+              fill="none"
+              stroke="#10b981"
+              strokeWidth="1.8"
+              strokeOpacity="0.7"
+              strokeDasharray="62 18"
+            />
+            <path
+              d="M20.4 9.5c.6 3.5-1.5 5.4-3.1 7.2-1.8 2-2.8 4-2.5 6.4.4 3.1 2.9 5.5 6.1 5.5 3.6 0 6.3-2.8 6.3-6.5 0-3.4-2-6.1-4.3-8.3-.3 1.8-1 2.7-2 3-.1-2.5.4-4.7-.5-7.3z"
+              fill="url(#omonaFlame)"
+            />
+            <path
+              d="M20.2 19.2c-1.5 1.4-2.2 2.8-2 4.3.2 1.4 1.3 2.5 2.7 2.5 1.5 0 2.6-1.2 2.6-2.8 0-1.6-.9-2.8-2.2-3.9-.2.7-.6 1.1-1.1 1.2v-1.3z"
+              fill="#fff3c4"
+            />
+          </svg>
+        </span>
+      );
+
+    case 'my-score-snu':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="snuBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#2563eb" />
+                <stop offset="100%" stopColor="#1e3a8a" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#snuBg)" />
+            <circle cx="31" cy="9" r="7" fill="#60a5fa" fillOpacity="0.22" />
+            <path d="M20 11L9 16.5L20 22L31 16.5L20 11Z" fill="#ffffff" />
+            <path
+              d="M13 19.5V25c0 1.8 3.1 3.5 7 3.5s7-1.7 7-3.5v-5.5l-7 3.5-7-3.5z"
+              fill="#dbeafe"
+            />
+            <path
+              d="M30 17v7.5"
+              stroke="#fbbf24"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <circle cx="30" cy="25.5" r="1.6" fill="#fbbf24" />
+          </svg>
+        </span>
+      );
+
+    case 'k-pyramid':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="pyrBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#059669" />
+                <stop offset="100%" stopColor="#065f46" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#pyrBg)" />
+            <path d="M20 9L24.6 17H15.4L20 9Z" fill="#fde68a" />
+            <path d="M14.3 19H25.7L28.5 24H11.5L14.3 19Z" fill="#a7f3d0" />
+            <path d="M10.4 26H29.6L32.5 31H7.5L10.4 26Z" fill="#ffffff" />
+          </svg>
+        </span>
+      );
+
+    case 'wrong-way':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="wwBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#6366f1" />
+                <stop offset="100%" stopColor="#312e81" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#wwBg)" />
+            <path
+              d="M14 29V12M14 12L9.5 16.5M14 12L18.5 16.5"
+              stroke="#ffffff"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d="M26 11V28M26 28L21.5 23.5M26 28L30.5 23.5"
+              stroke="#fbbf24"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
+        </span>
+      );
+
+    case 'mini-motorways':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <rect width="40" height="40" fill="#fbf6ec" />
+            <path
+              d="M4 10H36M4 20H36M4 30H36M10 4V36M20 4V36M30 4V36"
+              stroke="#ebe3d2"
+              strokeWidth="1"
+            />
+            <path
+              d="M8 29H19C21.2 29 22 28 22 25.8V14C22 11.8 23.2 11 25.4 11H32"
+              fill="none"
+              stroke="#334155"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+            />
+            <rect x="6.5" y="25.5" width="7" height="7" rx="1.5" fill="#ef4444" />
+            <rect x="27" y="7.5" width="7" height="7" rx="1.8" fill="#3b82f6" />
+            <circle cx="22" cy="20" r="2.2" fill="#f59e0b" />
+          </svg>
+        </span>
+      );
+
+    case 'sol-daye-study':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <rect width="40" height="40" fill="#f6ede2" />
+            <rect x="9" y="8" width="22" height="24" rx="3" fill="#92361e" />
+            <rect x="12" y="8" width="2.5" height="24" fill="#6f2512" />
+            <rect x="17" y="13" width="10" height="2.4" rx="1.2" fill="#fdf8f5" />
+            <rect x="17" y="18" width="7" height="2.2" rx="1.1" fill="#fedc94" />
+            <circle cx="26.5" cy="26.5" r="5" fill="#41594c" />
+            <path
+              d="M24.3 26.5l1.5 1.5 3-3"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      );
+
+    case 'zami-research':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <rect width="40" height="40" fill="#171614" />
+            <circle
+              cx="20"
+              cy="20"
+              r="11.5"
+              fill="none"
+              stroke="#c4924c"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M20 10.5L22.5 17.5L29.5 20L22.5 22.5L20 29.5L17.5 22.5L10.5 20L17.5 17.5Z"
+              fill="#fedc94"
+            />
+            <circle cx="20" cy="20" r="2.2" fill="#171614" />
+          </svg>
+        </span>
+      );
+
+    case 'price-tracker':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <rect width="40" height="40" fill="#41594c" />
+            <path
+              d="M11 12h11l8 8-9 9-10-10V12z"
+              fill="#fdf8f5"
+            />
+            <circle cx="15.5" cy="16.5" r="1.8" fill="#41594c" />
+            <path
+              d="M19 21l2.5 2.5 4-4"
+              fill="none"
+              stroke="#92361e"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      );
+
+    case 'pdf-to-jpg':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <rect width="40" height="40" fill="#eee9e2" />
+            <path d="M10 8h14l6 6v18H10V8z" fill="#ffffff" stroke="#1c1b19" strokeWidth="1.6" />
+            <path d="M24 8v6h6" fill="#dfd9cb" />
+            <rect x="13" y="21" width="14" height="8" rx="1.5" fill="#92361e" />
+            <text
+              x="20"
+              y="26.8"
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="6"
+              fontWeight="700"
+              fontFamily="monospace"
+            >
+              JPG
+            </text>
+          </svg>
+        </span>
+      );
+
+    case 'family-maker-book':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <rect width="40" height="40" fill="#92361e" />
+            <path
+              d="M13 10h14a2 2 0 0 1 2 2v19l-9-5-9 5V12a2 2 0 0 1 2-2z"
+              fill="#fdf8f5"
+            />
+            <path
+              d="M16 15.5h8M16 19.5h5"
+              stroke="#92361e"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+      );
+
+    case 'jinan-fresh':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="jinanBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#2e6f40" />
+                <stop offset="100%" stopColor="#1b4332" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#jinanBg)" />
+            <path
+              d="M7 29l8-11 6 7 4-5 8 9H7z"
+              fill="#d8f3dc"
+              fillOpacity="0.92"
+            />
+            <path
+              d="M20 10c3.2 0 5.5 2.1 5.5 5.2-3.1 0-5.5-2.1-5.5-5.2z"
+              fill="#95d5b2"
+            />
+          </svg>
+        </span>
+      );
+
+    case 'filter-note':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="fnBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#0284c7" />
+                <stop offset="100%" stopColor="#1e40af" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#fnBg)" />
+            <rect x="11" y="13" width="4.5" height="15" rx="2.2" fill="#e0f2fe" />
+            <rect x="17.8" y="10" width="4.5" height="18" rx="2.2" fill="#ffffff" />
+            <rect x="24.5" y="15" width="4.5" height="13" rx="2.2" fill="#7dd3fc" />
+          </svg>
+        </span>
+      );
+
+    default: {
+      const fallbackBg =
+        project.theme === 'zami'
+          ? '#171614'
+          : project.theme === 'market'
+            ? '#41594c'
+            : project.theme === 'edu'
+              ? '#2563eb'
+              : '#92361e';
+      const initial = project.name.trim().slice(0, 1) || 'A';
+      return (
+        <span
+          className={boxClass}
+          style={{ backgroundColor: fallbackBg }}
+          aria-hidden="true"
+        >
+          <span className="font-mono text-sm font-bold text-white">{initial}</span>
+        </span>
+      );
+    }
+  }
+}

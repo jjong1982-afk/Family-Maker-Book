@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
+import { AppMiniLogo } from './components/AppMiniLogo';
 import {
   INITIAL_PROJECTS,
   ManagedProject,
@@ -26,6 +27,7 @@ import {
   PortfolioProject,
   ProjectScreenshot,
   ProjectTheme,
+  sanitizePublicProject,
   sortProjectsChronologically,
 } from './data/projects';
 import { auth, googleProvider } from './lib/firebase';
@@ -40,9 +42,9 @@ import {
 type FilterOption = '전체' | '수석 빌더' | '주니어 빌더' | '웹 앱' | 'Windows 앱';
 
 const FILTER_OPTIONS: FilterOption[] = [
-  '전체',
-  '수석 빌더',
   '주니어 빌더',
+  '수석 빌더',
+  '전체',
   '웹 앱',
   'Windows 앱',
 ];
@@ -72,13 +74,6 @@ function matchesFilter(project: PortfolioProject, filter: FilterOption): boolean
   return project.filterGroup === filter;
 }
 
-function getFigureCodeRange(projectNumber: string, count: number): string {
-  if (count <= 0) return `FIG ${projectNumber}`;
-  if (count === 1) return `FIG ${projectNumber}.A`;
-  const lastLetter = String.fromCharCode(64 + Math.min(count, 26));
-  return `FIG ${projectNumber}.A — ${projectNumber}.${lastLetter}`;
-}
-
 function CardVisualBanner({
   project,
   onOpenDetail,
@@ -87,53 +82,46 @@ function CardVisualBanner({
   onOpenDetail: () => void;
 }) {
   const shots = project.screenshots;
-  const figRange = getFigureCodeRange(project.number, shots.length);
 
   const themeStyles: Record<
     ProjectTheme,
-    { bg: string; text: string; muted: string; border: string; badge: string }
+    { bg: string; text: string; muted: string; border: string }
   > = {
     study: {
       bg: 'bg-[#f6f1e9]',
       text: 'text-[#1c1b19]',
       muted: 'text-[#56423d]',
       border: 'border-[#e6e2de]',
-      badge: 'border-[#dfd9cb] bg-[#ffffff]/90 text-[#41594c]',
     },
     market: {
       bg: 'bg-[#edf2ee]',
       text: 'text-[#182722]',
       muted: 'text-[#41594c]',
       border: 'border-[#d4dfd7]',
-      badge: 'border-[#c5d6ca] bg-[#ffffff]/90 text-[#41594c]',
     },
     zami: {
       bg: 'bg-[#171614]',
       text: 'text-[#fdf8f5]',
       muted: 'text-[#cfc6b6]',
       border: 'border-[#33302b]',
-      badge: 'border-[#c4924c]/40 bg-[#24211c]/90 text-[#fedc94]',
     },
     pdf: {
       bg: 'bg-[#eee9e2]',
       text: 'text-[#1c1b19]',
       muted: 'text-[#56423d]',
       border: 'border-[#e2dcd2]',
-      badge: 'border-[#dfd9cb] bg-[#ffffff]/90 text-[#92361e]',
     },
     edu: {
       bg: 'bg-[#eef4ff]',
       text: 'text-[#152238]',
       muted: 'text-[#3f5885]',
       border: 'border-[#cfe0ff]',
-      badge: 'border-[#bdd3ff] bg-[#ffffff]/90 text-[#1d4ed8]',
     },
     family: {
       bg: 'bg-[#f2ede9]',
       text: 'text-[#1c1b19]',
       muted: 'text-[#56423d]',
       border: 'border-[#e6e2de]',
-      badge: 'border-[#dfd9cb] bg-[#ffffff]/90 text-[#1c1b19]',
     },
   };
 
@@ -144,31 +132,24 @@ function CardVisualBanner({
     const leftShot = shots[1];
     const rightShot = shots[4] || shots[2];
     const isDesktopShowcase =
-      project.theme === 'market' ||
-      project.theme === 'zami' ||
-      project.theme === 'pdf' ||
-      project.theme === 'family' ||
-      project.filterGroup === 'Windows 앱' ||
-      shots.some((s) => s.layout === 'tall-desktop') ||
-      !shots.some((s) => s.layout === 'tall-mobile');
+      !shots.some((s) => s.layout === 'tall-mobile') &&
+      (project.theme === 'market' ||
+        project.theme === 'zami' ||
+        project.theme === 'pdf' ||
+        project.theme === 'family' ||
+        project.filterGroup === 'Windows 앱' ||
+        shots.some((s) => s.layout === 'tall-desktop'));
 
     return (
       <button
         type="button"
         onClick={onOpenDetail}
-        className={`group relative flex h-64 w-full flex-col justify-between overflow-hidden border-b p-4 text-left ${t.bg} ${t.border} ${t.text}`}
+        className={`group relative flex h-52 sm:h-60 w-full flex-col justify-between overflow-hidden border-b px-4 sm:px-5 pt-3.5 pb-0 text-left ${t.bg} ${t.border} ${t.text}`}
       >
-        {/* Top Specimen Index Strip */}
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-mono text-[10px] tracking-wider">
-            <span className={`rounded-xs border px-2 py-0.5 font-bold ${t.badge}`}>
-              스크린샷 {shots.length}장 수록
-            </span>
-            <span className={`hidden sm:inline ${t.muted}`}>{figRange}</span>
-          </div>
-          <span className={`font-mono text-[10px] tracking-wider ${t.muted}`}>
-            {project.category}
-          </span>
+        {/* Unboxed Top Specimen Counter */}
+        <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-[10px] tracking-wider">
+          <span className={`font-bold ${t.text}`}>화면 {shots.length}장</span>
+          <span className={`opacity-75 ${t.muted}`}>{project.type}</span>
         </div>
 
         {shots.length === 1 && project.filterGroup === 'Windows 앱' ? (
@@ -311,17 +292,16 @@ function CardVisualBanner({
           </div>
         )}
 
-        {/* Bottom Caption Strip */}
-        <div className={`relative z-10 flex items-center justify-between pt-2 text-[11px] ${t.muted}`}>
-          <span className="font-mono">{project.type}</span>
+        {/* Minimal Bottom Hover Hint */}
+        <div className={`relative z-10 flex items-center justify-end py-2 text-[11px] ${t.muted}`}>
           <span
-            className={`font-semibold transition-colors ${
+            className={`font-medium opacity-80 transition-all group-hover:opacity-100 ${
               project.theme === 'zami'
-                ? 'text-[#fedc94] group-hover:text-white'
+                ? 'text-[#fedc94]'
                 : 'text-[#1c1b19] group-hover:text-[#92361e]'
             }`}
           >
-            실제 화면 {shots.length}장 보기 →
+            미리보기 →
           </span>
         </div>
       </button>
@@ -352,7 +332,9 @@ function CardVisualBanner({
 
 export default function App() {
   const [showcaseProjects, setShowcaseProjects] = useState<PortfolioProject[]>(() =>
-    sortProjectsChronologically(INITIAL_PROJECTS.filter((p) => p.isPublished !== false))
+    sortProjectsChronologically(
+      INITIAL_PROJECTS.filter((p) => p.isPublished !== false).map(sanitizePublicProject)
+    )
   );
   const [privateProjects, setPrivateProjects] = useState<ManagedProject[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -364,7 +346,7 @@ export default function App() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const syncedUidRef = useRef<string | null>(null);
 
-  const [selectedFilter, setSelectedFilter] = useState<FilterOption>('전체');
+  const [selectedFilter, setSelectedFilter] = useState<FilterOption>('주니어 빌더');
   const [detailProject, setDetailProject] = useState<PortfolioProject | null>(null);
   const [lightboxShot, setLightboxShot] = useState<ProjectScreenshot | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -430,12 +412,18 @@ export default function App() {
 
   // Exclude apps explicitly marked unpublished when admin private state is active
   const projects = useMemo(() => {
-    if (privateProjects.length === 0) return showcaseProjects;
-    const unpublishedIds = new Set(
-      privateProjects.filter((p) => p.isPublished === false).map((p) => p.id)
-    );
-    if (unpublishedIds.size === 0) return showcaseProjects;
-    return showcaseProjects.filter((p) => !unpublishedIds.has(p.id));
+    const publicOnly =
+      privateProjects.length === 0
+        ? showcaseProjects
+        : (() => {
+            const unpublishedIds = new Set(
+              privateProjects.filter((p) => p.isPublished === false).map((p) => p.id)
+            );
+            return unpublishedIds.size === 0
+              ? showcaseProjects
+              : showcaseProjects.filter((p) => !unpublishedIds.has(p.id));
+          })();
+    return publicOnly.map(sanitizePublicProject);
   }, [showcaseProjects, privateProjects]);
 
   // Always include all Firestore /apps records plus any unseeded default projects while syncing
@@ -597,21 +585,21 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#fdf8f5] text-[#1c1b19] flex flex-col">
-      {/* Clean 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#e6e2de] bg-[#fdf8f5]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 sm:h-20 max-w-[1320px] items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
+      {/* Clean 3-Zone Top Bar (Compact 52px Mobile Header, Full PC Console Entry) */}
+      <header className="sticky top-0 z-30 border-b border-[#e6e2de] bg-[#fdf8f5]/94 backdrop-blur-md">
+        <div className="mx-auto flex h-[54px] md:h-[72px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
           {/* Zone 1: Brand Mark */}
           <a
             href="#top"
-            className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-[#1c1b19] whitespace-nowrap shrink-0 hover:text-[#92361e] transition-colors"
+            className="inline-flex items-center gap-2.5 text-[15px] sm:text-base font-bold tracking-tight text-[#1c1b19] whitespace-nowrap shrink-0 hover:text-[#92361e] transition-colors min-h-[44px]"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#92361e] text-[#fdf8f5]">
-              <Bookmark className="h-4 w-4" />
+            <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-[#92361e] text-[#fdf8f5]">
+              <Bookmark className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </span>
             <span>{PORTFOLIO_BRAND.koName}</span>
           </a>
 
-          {/* Zone 2: Clean Typography Nav Links */}
+          {/* Zone 2: Clean Typography Nav Links (Desktop) */}
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#56423d]">
             <a
               href="#projects"
@@ -633,13 +621,31 @@ export default function App() {
             </a>
           </nav>
 
-          {/* Zone 3: Always-Visible Integrated Management Console Button */}
+          {/* Zone 3: Mobile Share CTA / Desktop Management Console Button */}
           <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="md:hidden inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#ffffff] px-3 text-xs font-semibold text-[#1c1b19] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            >
+              {copiedShare ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#41594c]" />
+                  <span className="text-[#41594c]">복사됨!</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3.5 w-3.5 text-[#92361e]" />
+                  <span>자랑하기</span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               disabled={authBusy}
               onClick={() => void handleOpenConsole()}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm bg-[#1c1b19] px-4 text-xs sm:text-sm font-semibold text-[#fdf8f5] hover:bg-[#92361e] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-[#1c1b19] px-4 text-sm font-semibold text-[#fdf8f5] hover:bg-[#92361e] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
             >
               <Lock className="h-3.5 w-3.5" />
               <span>{authBusy ? 'Google 로그인 중...' : '통합 관리 콘솔'}</span>
@@ -689,22 +695,18 @@ export default function App() {
       </header>
 
       <main id="top" className="w-full flex-1">
-        {/* SECTION 1: HERO ARCHIVE COVER */}
+        {/* SECTION 1: COMPACT MOBILE-FIRST HERO ARCHIVE COVER */}
         <section className="w-full border-b border-[#e6e2de] bg-[#fdfcf9]">
-          <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-22">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-stretch">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12 py-6 sm:py-11 lg:py-14">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-9 lg:gap-12 items-center">
               {/* Left Editorial Narrative (7 cols) */}
-              <div className="lg:col-span-7 flex flex-col justify-between gap-6">
-                <div className="space-y-5">
-                  <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tracking-widest text-[#56423d]">
-                    <span>FAMILY MAKER BOOK · 2026</span>
-                    <span className="text-[#c8bdb7]" aria-hidden="true">
-                      /
-                    </span>
-                    <span className="tabular-nums text-[#8a726c]">ARCHIVE DOC #001</span>
-                  </div>
+              <div className="lg:col-span-7 flex flex-col justify-between gap-4 sm:gap-6">
+                <div className="space-y-2.5 sm:space-y-4">
+                  <p className="font-mono text-[10px] sm:text-[11px] font-medium tracking-widest text-[#92361e]">
+                    FAMILY MAKER BOOK · 2026
+                  </p>
 
-                  <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-[#1c1b19] leading-[1.16] text-balance">
+                  <h1 className="text-[28px] sm:text-4xl lg:text-[50px] font-bold tracking-tight text-[#1c1b19] leading-[1.18] text-balance">
                     불편함을 발견하면,
                     <br />
                     <span className="font-serif italic font-normal text-[#92361e]">
@@ -712,132 +714,100 @@ export default function App() {
                     </span>
                   </h1>
 
-                  <p className="max-w-2xl text-base sm:text-[17px] leading-relaxed text-[#56423d]">
-                    수석 빌더(Lead Builder)와 주니어 빌더(Junior Builder)가 명리 명반 연구, 학업
-                    성취도 진단(내점수면), Windows 문서 변환 도구, 기업 소개·필터 관리 웹 앱 등
-                    일상과 현장의 도구를 직접 만들고 다듬어 기록하는 <strong>온가족 메이커북</strong>{' '}
-                    아카이브입니다.
+                  <p className="max-w-xl text-[13.5px] sm:text-base leading-relaxed text-[#56423d]">
+                    주니어 빌더와 수석 빌더가 일상과 학습에서 출발해 직접 만들고 다듬은 웹
+                    앱·게임·도구들을 모아둔 가족 아카이브입니다.
                   </p>
                 </div>
 
-                <div className="border-t border-[#e6e2de] pt-6 flex flex-wrap items-center gap-6">
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                   <a
                     href="#projects"
-                    className="inline-flex items-center gap-2 rounded-sm bg-[#92361e] px-5 py-3 text-sm font-semibold text-[#fdf8f5] hover:bg-[#b24d33] transition-colors whitespace-nowrap"
+                    onClick={() => setSelectedFilter('주니어 빌더')}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#92361e] px-4 sm:px-5 py-2.5 text-[13px] sm:text-sm font-semibold text-[#fdf8f5] shadow-xs hover:bg-[#b24d33] active:scale-[0.98] transition-all whitespace-nowrap"
                   >
-                    <span>만든 것 둘러보기</span>
+                    <span>주니어 빌더 작품 보기</span>
                     <ArrowDown className="h-4 w-4" />
                   </a>
 
-                  <div className="flex flex-col">
-                    <span className="font-mono text-[10px] tracking-wider text-[#56423d]">
-                      CHRONICLE RECORD
-                    </span>
-                    <span className="font-mono text-xs font-bold tabular-nums text-[#1c1b19] mt-0.5">
-                      2026.10.06 — 현재 · {projects.length}개 프로젝트 기록
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#dfd9cb] bg-[#ffffff] px-3.5 sm:px-4 py-2.5 text-[13px] sm:text-sm font-medium text-[#1c1b19] hover:border-[#92361e] hover:text-[#92361e] active:scale-[0.98] transition-all whitespace-nowrap"
+                  >
+                    {copiedShare ? (
+                      <>
+                        <Check className="h-4 w-4 text-[#41594c]" />
+                        <span className="text-[#41594c]">링크 복사됨!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="h-4 w-4 text-[#92361e]" />
+                        <span>친구에게 링크 자랑하기</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
-              {/* Right Workshop Flow Specimen Sheet (5 cols) */}
-              <div className="lg:col-span-5 flex">
-                <div className="flex w-full flex-col justify-between rounded-sm border border-[#e6e2de] bg-[#ffffff] p-5 sm:p-6 shadow-[0_2px_8px_rgba(28,27,25,0.04)]">
+              {/* Right Clean Showcase Index Card with Bespoke Mini App Logos (5 cols) */}
+              <div className="lg:col-span-5">
+                <div className="flex w-full flex-col justify-between rounded-2xl border border-[#e6e2de] bg-[#ffffff] p-4 sm:p-5 shadow-[0_2px_14px_rgba(28,27,25,0.04)]">
                   <div>
-                    <div className="flex items-center justify-between border-b border-[#e6e2de] pb-2.5 font-mono text-[11px]">
-                      <span className="text-[#56423d]">SPECIMEN NO. ARCH-26</span>
-                      <span className="font-bold tracking-wider text-[#41594c]">
-                        WORKSHOP FLOW
+                    <div className="flex items-center justify-between border-b border-[#efeae4] pb-2.5">
+                      <span className="text-[13px] font-bold text-[#1c1b19]">
+                        {selectedFilter === '주니어 빌더'
+                          ? '주니어 빌더 작품 목록'
+                          : `${selectedFilter} 작품 목록`}
+                      </span>
+                      <span className="font-mono text-[11px] font-bold tabular-nums text-[#92361e]">
+                        {filteredProjects.length} / {projects.length}
                       </span>
                     </div>
 
-                    {/* 3-Phase Flow */}
-                    <div className="mt-4 flex items-center justify-between gap-1.5 sm:gap-2 text-center">
-                      <div className="flex-1 rounded-sm border border-[#e6e2de] bg-[#f8f3ef] px-2 py-2.5">
-                        <span className="block font-mono text-[10px] font-bold text-[#92361e]">
-                          PHASE 01
-                        </span>
-                        <span className="mt-0.5 block text-sm font-bold text-[#1c1b19]">
-                          관찰
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-[#56423d]">
-                          식탁의 대화
-                        </span>
-                      </div>
-
-                      <ArrowRight
-                        className="h-3.5 w-3.5 shrink-0 text-[#8a726c]"
-                        aria-hidden="true"
-                      />
-
-                      <div className="flex-1 rounded-sm border border-[#e6e2de] bg-[#f8f3ef] px-2 py-2.5">
-                        <span className="block font-mono text-[10px] font-bold text-[#41594c]">
-                          PHASE 02
-                        </span>
-                        <span className="mt-0.5 block text-sm font-bold text-[#1c1b19]">
-                          만들기
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-[#56423d]">
-                          필요 기능 구현
-                        </span>
-                      </div>
-
-                      <ArrowRight
-                        className="h-3.5 w-3.5 shrink-0 text-[#8a726c]"
-                        aria-hidden="true"
-                      />
-
-                      <div className="flex-1 rounded-sm border border-[#e6e2de] bg-[#f8f3ef] px-2 py-2.5">
-                        <span className="block font-mono text-[10px] font-bold text-[#735b20]">
-                          PHASE 03
-                        </span>
-                        <span className="mt-0.5 block text-sm font-bold text-[#1c1b19]">
-                          고치기
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-[#56423d]">
-                          매일의 피드백
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Registered Tools Ledger */}
-                    <div className="mt-4 rounded-sm border border-[#e6e2de] bg-[#f8f3ef]/70 p-3.5">
-                      <div className="mb-2 flex items-center justify-between border-b border-[#e6e2de] pb-1.5 font-mono text-[10px] text-[#56423d]">
-                        <span>REGISTERED TOOLS</span>
-                        <span className="tabular-nums">{projects.length} ARTIFACTS</span>
-                      </div>
-
-                      <ul className="divide-y divide-[#e6e2de] text-xs">
-                        {projects.map((p) => (
-                          <li key={p.id}>
-                            <button
-                              type="button"
-                              onClick={() => setDetailProject(p)}
-                              className="group flex w-full items-center justify-between gap-2 py-2 text-left transition-colors hover:text-[#92361e]"
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="font-mono text-[11px] font-bold tabular-nums text-[#92361e]">
-                                  {p.number}
-                                </span>
-                                <span className="truncate font-semibold text-[#1c1b19] group-hover:text-[#92361e]">
+                    <ul className="mt-1 divide-y divide-[#f2ede7] max-h-[280px] overflow-y-auto pr-0.5">
+                      {filteredProjects.map((p) => (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            onClick={() => setDetailProject(p)}
+                            className="group flex min-h-[52px] w-full items-center justify-between gap-3 py-2 text-left transition-colors hover:text-[#92361e]"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <AppMiniLogo project={p} size="sm" />
+                              <div className="min-w-0">
+                                <span className="block truncate text-[13.5px] font-semibold text-[#1c1b19] group-hover:text-[#92361e]">
                                   {p.name}
                                 </span>
+                                <span className="block truncate font-mono text-[10.5px] tabular-nums text-[#8a726c]">
+                                  NO.{p.number} · {p.startedAt || '2026'} · {p.type}
+                                </span>
                               </div>
-                              <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#56423d]">
-                                {getBuilderShortTag(p.builder)} · {p.startedAt}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                            </div>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-[#b7a9a2] transition-transform group-hover:translate-x-0.5 group-hover:text-[#92361e]" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#e6e2de] pt-2.5 font-mono text-[10px] text-[#56423d]">
-                    <span>FAMILY DAILY UTILITY</span>
-                    <span className="font-bold text-[#41594c]">
-                      01 — {String(projects.length).padStart(2, '0')} INDEXED
+                  <div className="mt-2.5 flex items-center justify-between border-t border-[#efeae4] pt-2.5 text-[11px] text-[#56423d]">
+                    <span>
+                      {selectedFilter === '주니어 빌더'
+                        ? '직접 만들고 바로 쓰는 웹 앱 · 게임'
+                        : '제작 연대기 순 정렬'}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedFilter(selectedFilter === '주니어 빌더' ? '수석 빌더' : '주니어 빌더')
+                      }
+                      className="min-h-[36px] font-semibold text-[#41594c] hover:text-[#92361e] underline underline-offset-4"
+                    >
+                      {selectedFilter === '주니어 빌더'
+                        ? `수석 빌더 (${filterCounts['수석 빌더']}) →`
+                        : `주니어 빌더 (${filterCounts['주니어 빌더']}) →`}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -846,45 +816,52 @@ export default function App() {
         </section>
 
         {/* SECTION 2: BUILT TOOLS CATALOG (#projects) */}
-        <section id="projects" className="w-full scroll-mt-20 bg-[#fdf8f5]">
-          <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 py-14 sm:py-18 space-y-10">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between border-b border-[#e6e2de] pb-6">
+        <section id="projects" className="w-full scroll-mt-16 md:scroll-mt-20 bg-[#fdf8f5]">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-12 py-8 sm:py-14 space-y-6 sm:space-y-8">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between border-b border-[#e6e2de] pb-5">
               <div>
-                <p className="font-mono text-[11px] font-bold tracking-wider text-[#92361e]">
-                  SECTION 02 / ARTIFACTS
+                <p className="font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-[#92361e]">
+                  {selectedFilter === '주니어 빌더'
+                    ? 'JUNIOR BUILDER SHOWCASE'
+                    : 'ARTIFACTS CATALOG'}
                 </p>
-                <h2 className="mt-1.5 text-3xl sm:text-4xl font-bold tracking-tight text-[#1c1b19]">
-                  만든 것들<span className="text-[#92361e]">.</span>
+                <h2 className="mt-1 text-2xl sm:text-[34px] font-bold tracking-tight text-[#1c1b19]">
+                  {selectedFilter === '주니어 빌더' ? '내가 만든 것들' : '만든 것들'}
+                  <span className="text-[#92361e]">.</span>
                 </h2>
-                <p className="mt-1.5 text-sm sm:text-[15px] text-[#56423d]">
-                  제작 시작일 순으로 실제 사용 중인 앱과 다듬고 있는 프로젝트를 소개합니다.
+                <p className="mt-1 text-[13px] sm:text-sm text-[#56423d]">
+                  {selectedFilter === '주니어 빌더'
+                    ? '주니어 빌더가 직접 만든 앱과 게임입니다. 탭을 넘겨 수석 빌더 작품도 확인해 보세요.'
+                    : '제작 시작일 순으로 실제 사용 중인 앱과 다듬고 있는 프로젝트를 소개합니다.'}
                 </p>
               </div>
 
-              {/* Interactive Filter Tabs */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {FILTER_OPTIONS.map((group) => {
-                  const isActive = selectedFilter === group;
-                  return (
-                    <button
-                      key={group}
-                      type="button"
-                      onClick={() => setSelectedFilter(group)}
-                      className={`rounded-sm border px-3 py-1.5 font-mono text-xs tabular-nums whitespace-nowrap shrink-0 transition-colors ${
-                        isActive
-                          ? 'border-[#92361e] bg-[#92361e] font-bold text-[#fdf8f5]'
-                          : 'border-[#e6e2de] bg-[#f8f3ef] text-[#56423d] hover:bg-[#f2ede9] hover:text-[#1c1b19]'
-                      }`}
-                    >
-                      {group} ({filterCounts[group]})
-                    </button>
-                  );
-                })}
+              {/* Mobile Horizontal Scrollable Segmented Tabs */}
+              <div className="no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+                <div className="inline-flex w-max items-center gap-1 rounded-xl border border-[#e6e2de] bg-[#f3ede6] p-1">
+                  {FILTER_OPTIONS.map((group) => {
+                    const isActive = selectedFilter === group;
+                    return (
+                      <button
+                        key={group}
+                        type="button"
+                        onClick={() => setSelectedFilter(group)}
+                        className={`min-h-[38px] rounded-lg px-3 py-1.5 font-mono text-xs tabular-nums whitespace-nowrap shrink-0 transition-all ${
+                          isActive
+                            ? 'bg-[#ffffff] font-bold text-[#92361e] shadow-xs'
+                            : 'text-[#56423d] hover:text-[#1c1b19]'
+                        }`}
+                      >
+                        {group} ({filterCounts[group]})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
             {filteredProjects.length === 0 ? (
-              <div className="rounded-sm border border-dashed border-[#d6c9c2] bg-[#ffffff] p-12 text-center">
+              <div className="rounded-2xl border border-dashed border-[#d6c9c2] bg-[#ffffff] p-10 text-center">
                 <p className="text-sm font-semibold text-[#1c1b19]">
                   &lsquo;{selectedFilter}&rsquo; 분류로 등록된 프로젝트가 아직 없습니다.
                 </p>
@@ -893,7 +870,7 @@ export default function App() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-7">
                 {filteredProjects.map((project) => {
                   const hasConfirmedLink = Boolean(project.link.trim());
                   const builderShortTag = getBuilderShortTag(project.builder);
@@ -902,134 +879,94 @@ export default function App() {
                   return (
                     <article
                       key={project.id}
-                      className="flex flex-col overflow-hidden rounded-sm border border-[#e6e2de] bg-[#ffffff] shadow-[0_1px_4px_rgba(28,27,25,0.04)] transition-colors hover:border-[#cfc4be]"
+                      className="flex flex-col overflow-hidden rounded-2xl border border-[#e6e2de] bg-[#ffffff] shadow-[0_2px_12px_rgba(28,27,25,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d5cbc3] hover:shadow-[0_10px_28px_rgba(28,27,25,0.07)]"
                     >
                       <CardVisualBanner
                         project={project}
                         onOpenDetail={() => setDetailProject(project)}
                       />
 
-                      <div className="flex flex-1 flex-col justify-between gap-5 p-6">
-                        <div className="space-y-3">
-                          {/* Builder Tag & Status Row */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-[#41594c]">{project.status}</span>
-                            <span
-                              className={`rounded-xs border px-2 py-0.5 font-mono text-[11px] font-bold whitespace-nowrap ${
-                                isJuniorMade
-                                  ? 'border-[#41594c]/30 bg-[#eef5f0] text-[#41594c]'
-                                  : 'border-[#92361e]/30 bg-[#fdf3ef] text-[#92361e]'
-                              }`}
+                      <div className="flex flex-1 flex-col justify-between gap-3.5 p-4 sm:p-6">
+                        <div className="space-y-2.5">
+                          <div className="flex items-start gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setDetailProject(project)}
+                              className="shrink-0 pt-0.5 focus:outline-none"
+                              aria-label={`${project.name} 상세 보기`}
                             >
-                              {builderShortTag} 제작
-                            </span>
+                              <AppMiniLogo project={project} size="md" />
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[11px] tabular-nums">
+                                <span className="text-[#8a726c]">
+                                  NO.{project.number} · {project.startedAt || '2026'}
+                                </span>
+                                <span className="text-[#d4cac2]" aria-hidden="true">
+                                  ·
+                                </span>
+                                <span
+                                  className={`font-semibold ${
+                                    isJuniorMade ? 'text-[#41594c]' : 'text-[#92361e]'
+                                  }`}
+                                >
+                                  {builderShortTag}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setDetailProject(project)}
+                                className="mt-0.5 block w-full text-left group"
+                              >
+                                <h3 className="text-[17px] sm:text-xl font-bold tracking-tight text-[#1c1b19] group-hover:text-[#92361e] transition-colors leading-snug">
+                                  {project.name}
+                                </h3>
+                              </button>
+                            </div>
                           </div>
+
+                          <p className="text-[13.5px] sm:text-sm leading-relaxed text-[#56423d] line-clamp-2">
+                            {project.summary}
+                          </p>
+
+                          {project.tools.length > 0 && (
+                            <p className="font-mono text-[11px] text-[#8a726c] truncate">
+                              {project.tools.slice(0, 4).join(' · ')}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Clean Touch-Ready Card Footer */}
+                        <div className="flex items-center justify-between gap-3 border-t border-[#f0ebe5] pt-3">
+                          {hasConfirmedLink ? (
+                            <a
+                              href={project.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#92361e] px-4 py-2 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] active:scale-[0.98] transition-all whitespace-nowrap"
+                            >
+                              <span>앱 열기</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span className="inline-flex min-h-[42px] items-center gap-1.5 font-mono text-[11px] text-[#735b20]">
+                              <Lock className="h-3.5 w-3.5 shrink-0" />
+                              <span className="leading-tight">
+                                {project.linkNote || '실사용 중이라 배포 주소는 비공개입니다'}
+                              </span>
+                            </span>
+                          )}
 
                           <button
                             type="button"
                             onClick={() => setDetailProject(project)}
-                            className="block text-left group"
+                            className="inline-flex min-h-[42px] items-center gap-1 px-2 text-xs font-semibold text-[#56423d] hover:text-[#92361e] transition-colors whitespace-nowrap shrink-0"
                           >
-                            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1c1b19] group-hover:text-[#92361e] transition-colors">
-                              <span className="font-mono text-lg text-[#92361e] mr-1.5">
-                                {project.number}
-                              </span>
-                              <span className="text-[#c8bdb7] mr-1.5" aria-hidden="true">
-                                ·
-                              </span>
-                              {project.name}
-                            </h3>
+                            <span>자세히 보기</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
                           </button>
-
-                          <p className="text-sm leading-relaxed text-[#38342e]">
-                            {project.summary}
-                          </p>
-
-                          <p className="text-xs leading-relaxed text-[#56423d]">
-                            {project.purpose}
-                          </p>
-
-                          {/* Project Tags Row */}
-                          {project.tags.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 font-mono text-[11px] text-[#56423d]">
-                              <span
-                                className={`font-bold ${
-                                  isJuniorMade ? 'text-[#41594c]' : 'text-[#92361e]'
-                                }`}
-                              >
-                                #{builderShortTag}
-                              </span>
-                              {project.tags.map((tag) => (
-                                <span key={tag} className="inline-flex items-center gap-2">
-                                  <span className="text-[#c8bdb7]" aria-hidden="true">
-                                    ·
-                                  </span>
-                                  <span>#{tag}</span>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Technical Tooling Spec Bar */}
-                          {project.tools.length > 0 && (
-                            <div className="flex items-center gap-2 rounded-sm border border-[#e6e2de] bg-[#f8f3ef] px-3 py-2 font-mono text-[11px]">
-                              <span className="shrink-0 font-bold text-[#56423d]">
-                                활용 도구 |
-                              </span>
-                              <span className="truncate text-[#1c1b19]">
-                                {project.tools.join(' · ')}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Card Footer */}
-                        <div className="space-y-3 border-t border-[#e6e2de] pt-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-[#56423d]">
-                            <span>
-                              시작{' '}
-                              <strong className="font-bold text-[#1c1b19]">
-                                {project.startedAt || '확인 필요'}
-                              </strong>
-                            </span>
-                            <span>
-                              최근 수정{' '}
-                              <strong className="font-bold text-[#1c1b19]">
-                                {project.updatedAt || '확인 필요'}
-                              </strong>
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                            {hasConfirmedLink ? (
-                              <a
-                                href={project.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-sm bg-[#92361e] px-3 py-1.5 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] transition-colors whitespace-nowrap"
-                              >
-                                <span>라이브 방문</span>
-                                <ArrowUpRight className="h-3.5 w-3.5" />
-                              </a>
-                            ) : (
-                              <span className="font-mono text-[11px] text-[#735b20]">
-                                {project.linkNote || '공개 주소 확인 필요'}
-                              </span>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => setDetailProject(project)}
-                              className="inline-flex items-center gap-1.5 rounded-sm border border-[#dfd9cb] bg-[#ece7e3] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors whitespace-nowrap shrink-0"
-                            >
-                              <span>
-                                {project.screenshots.length > 0
-                                  ? `화면 ${project.screenshots.length}장 · 상세 보기`
-                                  : '상세 보기'}
-                              </span>
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
                         </div>
                       </div>
                     </article>
@@ -1092,8 +1029,8 @@ export default function App() {
                         `(${leadApps.length}개 앱 제작)`,
                       ]
                     : [
-                        ...juniorApps.map((p) => `${p.name} (단독 제작)`),
-                        '공부통장 실사용 및 피드백 참여',
+                        ...juniorApps.map((p) => p.name.split(' (')[0]),
+                        `(${juniorApps.length}개 단독 제작)`,
                       ];
 
                   return (
@@ -1109,7 +1046,7 @@ export default function App() {
                             SPEC NO. B-0{idx + 1}
                           </span>
                           <span className="text-[#56423d]">
-                            {isLead ? 'BUILD & ARCHITECTURE' : 'FIRST APP LIVE'}
+                            {isLead ? 'BUILD & ARCHITECTURE' : `${juniorApps.length} LIVE APPS`}
                           </span>
                         </div>
 
@@ -1252,9 +1189,9 @@ export default function App() {
         </section>
       </main>
 
-      {/* Quiet Archival Footer */}
+      {/* Quiet Archival Footer + Subtle Mobile Console Lock Entry */}
       <footer className="border-t border-[#e6e2de] bg-[#f2ede9]">
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 py-8 flex flex-col gap-5">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-8 lg:px-12 py-7 sm:py-8 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -1272,7 +1209,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCopyShareLink}
-                className="inline-flex items-center gap-1.5 rounded-sm border border-[#dfd9cb] bg-[#ffffff] px-3 py-1.5 font-mono text-xs font-bold text-[#1c1b19] hover:border-[#92361e] hover:text-[#92361e] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#ffffff] px-3.5 py-1.5 font-mono text-xs font-bold text-[#1c1b19] hover:border-[#92361e] hover:text-[#92361e] transition-colors whitespace-nowrap shrink-0"
               >
                 {copiedShare ? (
                   <>
@@ -1289,7 +1226,7 @@ export default function App() {
 
               <a
                 href="#top"
-                className="inline-flex items-center gap-1.5 rounded-sm border border-[#dfd9cb] bg-[#ece7e3] px-3 py-1.5 font-mono text-xs font-bold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#ece7e3] px-3.5 py-1.5 font-mono text-xs font-bold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors whitespace-nowrap shrink-0"
               >
                 <span>위로</span>
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -1297,9 +1234,22 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-[#e6e2de] pt-4 font-mono text-[11px] text-[#56423d]">
-            <span>© 2026 {PORTFOLIO_BRAND.enName}. Built for daily family life.</span>
-            <span>ALIAS: familymakerbook · DOCUMENT REF: FMB-SPEC-2026</span>
+          <div className="flex items-center justify-between gap-3 border-t border-[#e6e2de] pt-3.5 font-mono text-[11px] text-[#56423d]">
+            <span className="truncate">© 2026 {PORTFOLIO_BRAND.enName}.</span>
+            <span className="hidden md:inline">
+              ALIAS: familymakerbook · DOCUMENT REF: FMB-SPEC-2026
+            </span>
+            {/* Mobile-only quiet Admin Console lock link */}
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={() => void handleOpenConsole()}
+              className="md:hidden inline-flex min-h-[36px] items-center gap-1 text-[11px] text-[#8a726c] hover:text-[#92361e] disabled:opacity-60 transition-colors shrink-0"
+              aria-label="관리 콘솔 열기"
+            >
+              <Lock className="h-3 w-3" />
+              <span>{authBusy ? '로그인 중...' : '관리 콘솔'}</span>
+            </button>
           </div>
         </div>
       </footer>
@@ -1386,6 +1336,7 @@ function ProjectDetailModal({
   onZoomScreenshot,
 }: ProjectDetailModalProps) {
   const [shotIdx, setShotIdx] = useState(0);
+  const touchStartXRef = useRef<number | null>(null);
   const shots = project.screenshots;
   const safeIdx = Math.min(shotIdx, Math.max(0, shots.length - 1));
   const activeShot = shots[safeIdx] ?? null;
@@ -1403,37 +1354,60 @@ function ProjectDetailModal({
     return () => window.removeEventListener('keydown', handleArrow);
   }, [shots.length]);
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (shots.length <= 1 || touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+    const diff = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(diff) > 40) {
+      if (diff < 0) {
+        setShotIdx((safeIdx + 1) % shots.length);
+      } else {
+        setShotIdx((safeIdx - 1 + shots.length) % shots.length);
+      }
+    }
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171614]/65 backdrop-blur-sm p-3 sm:p-6 lg:p-8"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#171614]/65 backdrop-blur-sm p-0 sm:p-6 lg:p-8"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-[1160px] flex-col overflow-hidden rounded-lg border border-[#dfd9cb] bg-[#fdfcf9] text-[#1c1b19] shadow-[0_20px_50px_rgba(23,22,20,0.35)]"
+        className="flex max-h-[92dvh] w-full max-w-[1160px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[#dfd9cb] bg-[#fdfcf9] text-[#1c1b19] shadow-[0_20px_50px_rgba(23,22,20,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Sheet Handle */}
+        <div className="sm:hidden pt-2 pb-0.5 bg-[#fdfcf9]">
+          <div className="mx-auto h-1 w-10 rounded-full bg-[#dfd9cb]" />
+        </div>
+
         {/* Top Specimen Sheet Bar */}
-        <div className="flex items-center justify-between gap-4 border-b border-[#dfd9cb] bg-[#fdfcf9] px-5 sm:px-8 py-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="shrink-0 bg-[#ece7e3] px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-[#56423d]">
-              SPEC NO. {project.number}
-            </span>
-            <div className="flex items-baseline gap-2.5 min-w-0">
-              <h2 className="truncate text-lg sm:text-xl font-bold text-[#1c1b19]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#dfd9cb] bg-[#fdfcf9] px-4 sm:px-8 py-3 sm:py-4 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <AppMiniLogo project={project} size="sm" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 font-mono text-[10px] text-[#8a726c]">
+                <span>SPEC NO.{project.number}</span>
+                <span>·</span>
+                <span className="truncate">{project.type}</span>
+              </div>
+              <h2 className="truncate text-base sm:text-xl font-bold text-[#1c1b19]">
                 {project.name}
               </h2>
-              <span className="hidden md:inline shrink-0 font-mono text-xs text-[#56423d]">
-                / {project.type}
-              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {activeShot && (
               <button
                 type="button"
                 onClick={() => onZoomScreenshot(activeShot)}
-                className="inline-flex items-center gap-1.5 rounded-sm border border-[#e6e2de] bg-[#f2ede9] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#e6e2de] bg-[#f2ede9] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">크게 보기</span>
@@ -1442,7 +1416,7 @@ function ProjectDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#f2ede9] text-[#56423d] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f2ede9] text-[#56423d] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors"
               aria-label="모달 닫기"
             >
               <X className="h-4 w-4" />
@@ -1452,9 +1426,13 @@ function ProjectDetailModal({
 
         {/* Scrollable Editorial Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
-          {/* Upper Drafting Grid Viewer Stage */}
+          {/* Upper Drafting Grid Viewer Stage (Touch-Swipe Enabled) */}
           {activeShot ? (
-            <section className="relative flex flex-col items-center border-b border-[#e6e2de] bg-[#f7f4ee] px-4 sm:px-8 pt-6 pb-7 overflow-hidden">
+            <section
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              className="relative flex flex-col items-center border-b border-[#e6e2de] bg-[#f7f4ee] px-3 sm:px-8 pt-5 pb-6 overflow-hidden"
+            >
               <div
                 className="pointer-events-none absolute inset-0 opacity-45"
                 style={{
@@ -1465,8 +1443,8 @@ function ProjectDetailModal({
 
               {/* Screen Tab Switcher */}
               {shots.length > 1 && (
-                <div className="relative z-10 w-full max-w-4xl overflow-x-auto pb-2">
-                  <div className="mx-auto flex w-max items-center gap-1.5 rounded-sm bg-[#ede8df]/90 p-1">
+                <div className="relative z-10 w-full max-w-4xl overflow-x-auto no-scrollbar pb-1.5">
+                  <div className="mx-auto flex w-max items-center gap-1 rounded-xl bg-[#ede8df]/90 p-1">
                     {shots.map((s, idx) => {
                       const active = idx === safeIdx;
                       return (
@@ -1474,7 +1452,7 @@ function ProjectDetailModal({
                           key={s.id}
                           type="button"
                           onClick={() => setShotIdx(idx)}
-                          className={`rounded-xs px-3 py-1.5 font-mono text-[11px] whitespace-nowrap transition-colors ${
+                          className={`min-h-[34px] rounded-lg px-3 py-1 font-mono text-[11px] whitespace-nowrap transition-colors ${
                             active
                               ? 'bg-[#fdfcf9] font-bold text-[#92361e] shadow-xs'
                               : 'text-[#56423d] hover:text-[#1c1b19]'
@@ -1489,7 +1467,7 @@ function ProjectDetailModal({
               )}
 
               {/* Device / Browser Frame + Arrows */}
-              <div className="relative z-10 mt-4 flex w-full max-w-4xl items-center justify-between gap-2 sm:gap-5">
+              <div className="relative z-10 mt-3.5 flex w-full max-w-4xl items-center justify-between gap-1.5 sm:gap-5">
                 {shots.length > 1 ? (
                   <button
                     type="button"
@@ -1705,7 +1683,10 @@ function ProjectDetailModal({
                           )}
                         </div>
                       ) : (
-                        <p className="text-[#735b20]">{project.linkNote}</p>
+                        <p className="inline-flex items-center gap-1.5 text-[#735b20]">
+                          <Lock className="h-3.5 w-3.5 shrink-0" />
+                          <span>{project.linkNote || '실사용 중이라 배포 주소는 비공개입니다'}</span>
+                        </p>
                       )}
                     </dd>
                   </div>
@@ -1720,22 +1701,40 @@ function ProjectDetailModal({
           </section>
         </div>
 
-        {/* Bottom Utility Footer */}
-        <div className="flex items-center justify-between gap-4 border-t border-[#dfd9cb] bg-[#f4f0e8] px-5 sm:px-8 py-3.5 shrink-0">
-          <div className="flex items-center gap-3 font-mono text-[11px] text-[#56423d]">
+        {/* Bottom Utility Footer (Sticky Mobile Thumb Zone) */}
+        <div className="flex items-center justify-between gap-3 border-t border-[#dfd9cb] bg-[#f4f0e8] px-4 sm:px-8 py-3 pb-safe shrink-0">
+          <div className="hidden sm:flex items-center gap-3 font-mono text-[11px] text-[#56423d]">
             <span>FAMILY MAKER SPECIFICATION SHEET</span>
-            <span className="hidden sm:inline text-[#c8bdb7]" aria-hidden="true">
+            <span className="text-[#c8bdb7]" aria-hidden="true">
               |
             </span>
-            <span className="hidden sm:inline">ESC 또는 바깥 클릭으로 닫기</span>
+            <span>ESC 또는 바깥 클릭으로 닫기</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-sm bg-[#92361e] px-4 py-1.5 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] transition-colors shrink-0"
-          >
-            확인 완료
-          </button>
+
+          <div className="flex w-full sm:w-auto items-center justify-end gap-2">
+            {project.link.trim() && (
+              <a
+                href={project.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 sm:flex-initial inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#92361e] px-4 py-2 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] transition-colors whitespace-nowrap"
+              >
+                <span>앱 열기</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors shrink-0 ${
+                project.link.trim()
+                  ? 'border border-[#dfd9cb] bg-[#ffffff] text-[#1c1b19] hover:bg-[#ece7e3]'
+                  : 'flex-1 sm:flex-initial bg-[#92361e] text-[#fdf8f5] hover:bg-[#b24d33]'
+              }`}
+            >
+              확인 완료
+            </button>
+          </div>
         </div>
       </div>
     </div>

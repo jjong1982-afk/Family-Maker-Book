@@ -16,7 +16,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 16,
-          "description": "Chronological catalog number (e.g., 01, 02, 03)."
+          "description": "Builder-scoped catalog number (e.g., J-01 for Junior Builder, S-01 for Lead Builder)."
         },
         "name": {
           "type": "string",

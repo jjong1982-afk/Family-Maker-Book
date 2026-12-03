@@ -34,3 +34,23 @@ export function matchesFilter(project: PortfolioProject, filter: FilterOption): 
   }
   return project.filterGroup === filter;
 }
+
+export function matchesSearchQuery(project: PortfolioProject, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const haystack = [
+    project.number,
+    project.name,
+    project.type,
+    project.category,
+    project.summary,
+    project.purpose,
+    project.builder,
+    project.tools.join(' '),
+    project.tags.join(' '),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(q);
+}
+

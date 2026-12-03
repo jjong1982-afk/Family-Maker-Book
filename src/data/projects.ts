@@ -104,13 +104,13 @@ export const PORTFOLIO_BRAND = {
       roleKo: '수석 빌더',
       roleEn: 'Lead Builder',
       description: '직접 만들어 보고 고쳐 나가는 작업실의 중심',
-      avatarUrl: '/assets/aistudio/lead_builder_avatar.png',
+      avatarUrl: '/assets/aistudio/lead_builder_avatar.webp',
     },
     {
       roleKo: '주니어 빌더',
       roleEn: 'Junior Builder',
       description: '수석 빌더 옆에서 함께 만들고 고쳐 나가는 든든한 동료',
-      avatarUrl: '/assets/aistudio/junior_builder_avatar.png',
+      avatarUrl: '/assets/aistudio/junior_builder_avatar.webp',
     },
   ],
 } as const;
@@ -119,12 +119,12 @@ export const PORTFOLIO_BRAND = {
  * 프로젝트 소개, 상태, 제작 시작일, 활용 도구, 확인된 링크, 스크린샷을 관리하는 기본 목록입니다.
  * - 시작일(startedAt)은 확인된 날짜만 기재하며, 최근 수정일(updatedAt)은 확인 전까지 빈 문자열('')로 둡니다.
  * - link는 외부 공개 안전성과 접근 권한이 확인된 경우에만 입력합니다.
- * - 제작 시작일 연대기 순(2026.10.06 → 10.08 → 10.26 → 10.28 → 11.04 → 11.17 → 11.24 → 11.29)으로 정렬되어 있습니다.
+ * - 제작 시작일 최근 순(2026.12.03 → 11.29 → 11.24 → 11.21 → ... → 10.06)으로 정렬되어 표시됩니다.
  */
 export const INITIAL_PROJECTS: ManagedProject[] = [
   {
     id: 'sol-daye-study',
-    number: '01',
+    number: 'S-01',
     name: '솔 & 다예 공부통장',
     category: 'FAMILY · STUDY',
     filterGroup: '웹 앱',
@@ -168,49 +168,49 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'sol-daye-home',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.30.25_3269fb91.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.30.25_3269fb91.webp',
         label: '메인 홈',
         caption: '솔 & 다예 공부통장 메인 홈 — 솔이 · 다예 · 부모 관제 대시보드 진입 화면',
         layout: 'card',
       },
       {
         id: 'sol-study-screen',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.27.12_216ffd88.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.27.12_216ffd88.webp',
         label: '솔이 통장',
         caption: '솔이의 공부 통장 — 응원 한마디, 레벨·잔액, 일일 체크리스트, 월간 학습 달력 (스크롤 가능)',
         layout: 'tall-mobile',
       },
       {
         id: 'daye-study-screen',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.28.49_ec38d043.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.28.49_ec38d043.webp',
         label: '다예 통장',
         caption: '다예의 공부 통장 — 맞춤형 체크리스트, 기분 이모지 메모, 월간 학습 달력 (스크롤 가능)',
         layout: 'tall-mobile',
       },
       {
         id: 'parent-dashboard',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.25.38_24ea7443.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.25.38_24ea7443.webp',
         label: '부모 관제',
         caption: '부모 전용 대시보드 — 두 아이 누적 현황, 미디어 차감, AI 7일 습관 리포트, 응원 보내기 (스크롤 가능)',
         layout: 'tall-mobile',
       },
       {
         id: 'monthly-praise',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.30.02_adf576e1.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.30.02_adf576e1.webp',
         label: '칭찬 리포트',
         caption: '월간 칭찬 리포트 — 공부한 날, 독서 완독, 메인 공부 완주 및 총 획득 시간 요약',
         layout: 'card',
       },
       {
         id: 'level-system',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.29.45_38076b4f.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.29.45_38076b4f.webp',
         label: '레벨 시스템',
         caption: '레벨업 시스템 안내 — 1,000포인트마다 레벨업 및 5단계 캐릭터 진화표',
         layout: 'card',
       },
       {
         id: 'study-rules',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.29.18_9a7cc6cd.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.29.18_9a7cc6cd.webp',
         label: '공부 규칙',
         caption: '공부통장 규칙표 — 매일 미션 포인트와 주말·공휴일 50% · 5일 연속 +180분 보너스 안내',
         layout: 'card',
@@ -219,7 +219,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'zami-research',
-    number: '02',
+    number: 'S-02',
     name: '자미웅략 · ZAMI Research',
     category: 'CULTURE · REPORT',
     filterGroup: '웹 앱',
@@ -263,7 +263,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'zami-toc',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.40.57_167caa1b.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.40.57_167caa1b.webp',
         label: '전체 목차 · 총람',
         caption:
           '자미웅략(紫微雄略) 종합 전략 총람 — 제1~7장 목차 및 오늘·미래 운세 마스터플랜',
@@ -271,7 +271,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'zami-manifesto',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.42.08_38cae170.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.42.08_38cae170.webp',
         label: '브랜드 선언문',
         caption:
           'ZAMI Research 공식 브랜드 소개 및 기술 선언문 — "Evidence before Interpretation" 3계층 분리 원칙',
@@ -279,7 +279,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'zami-engines',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.42.47_8cd93207.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.42.47_8cd93207.webp',
         label: '17대 계산 엔진',
         caption:
           '17개 독립 계산 엔진 및 3대 핵심 분석 영역 — 사주·자미 입체 포국, 80~100P 백서, 인물 1,000+ DB',
@@ -287,7 +287,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'zami-full-dossier',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.43.46_1e4a941d.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.43.46_1e4a941d.webp',
         label: '평생 명운 대백과',
         caption:
           'Google 님 평생 명운 대백과 전체 스크롤 — 서문, 제1~7장, 인물도서관 TOP 5 및 평행 궤적 대조 (스크롤 가능)',
@@ -295,7 +295,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'zami-logo',
-        dataUrl: '/assets/aistudio/zami_woongryak_logo2_87775af2.png',
+        dataUrl: '/assets/aistudio/zami_woongryak_logo2_87775af2.webp',
         label: '브랜드 심볼',
         caption: '자미웅략(ZAMI Research) 공식 심볼 로고 — 제왕의 별과 천문 나침반 엠블럼',
         layout: 'card',
@@ -304,7 +304,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'omona-routine',
-    number: '03',
+    number: 'J-01',
     name: '오모나! – 갓생 루틴 인증',
     category: 'LIFESTYLE · ROUTINE',
     filterGroup: '웹 앱',
@@ -348,7 +348,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'omona-study',
-        dataUrl: '/assets/aistudio/omona_study_clean.png',
+        dataUrl: '/assets/aistudio/omona_study_clean.webp',
         label: '공부 타이머 · 인증',
         caption:
           '공부 루틴 타이머 화면 — 코딩·독서·외국어 등 7개 세부 종목 선택, 실시간 스톱워치 및 인증하러 가기 버튼',
@@ -356,7 +356,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'omona-profile',
-        dataUrl: '/assets/aistudio/omona_profile_clean.png',
+        dataUrl: '/assets/aistudio/omona_profile_clean.webp',
         label: '프로필 · 뱃지',
         caption:
           '프로필 및 뱃지 보관함 — 연속 달성 스트릭, 휴식 방패, 총 인증·총 시간·리액션 통계, 6종 뱃지 및 주간 리포트',
@@ -364,7 +364,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'omona-workout',
-        dataUrl: '/assets/aistudio/omona_workout_clean.png',
+        dataUrl: '/assets/aistudio/omona_workout_clean.webp',
         label: '운동 타이머',
         caption:
           '운동 루틴 타이머 화면 — 헬스·러닝·홈트레이닝·요가 등 8개 운동 카테고리별 측정 인터페이스',
@@ -372,7 +372,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'omona-feed',
-        dataUrl: '/assets/aistudio/omona_feed_clean.png',
+        dataUrl: '/assets/aistudio/omona_feed_clean.webp',
         label: '오모나! 피드',
         caption:
           '오모나! 인증 피드 — 타이머에서 기록한 루틴을 인증글로 올리고 함께 확인하는 피드 화면',
@@ -382,7 +382,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'my-score-snu',
-    number: '04',
+    number: 'J-02',
     name: '내점수면 (내 점수면 서울대 갈 수 있을까?)',
     category: 'EDU · QUIZ & AI',
     filterGroup: '웹 앱',
@@ -425,7 +425,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'snu-score-home',
-        dataUrl: '/assets/aistudio/snu_score_home_clean.png',
+        dataUrl: '/assets/aistudio/snu_score_home_clean.webp',
         label: '메인 홈',
         caption:
           '내점수면 메인 홈 — 유치원생·초등학생·중학생·고등학생(수능/모의고사형) 대상군 선택 및 앱 설치·다크모드 지원',
@@ -433,7 +433,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'snu-score-quiz',
-        dataUrl: '/assets/aistudio/snu_score_quiz_clean.png',
+        dataUrl: '/assets/aistudio/snu_score_quiz_clean.webp',
         label: '진단 테스트',
         caption:
           '고등학생 사회 진단 테스트 화면 — 난이도·단원 개념 태그와 4지선다 문제 풀이 인터페이스',
@@ -441,7 +441,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'snu-score-daily',
-        dataUrl: '/assets/aistudio/snu_score_daily_clean.png',
+        dataUrl: '/assets/aistudio/snu_score_daily_clean.webp',
         label: '데일리 챌린지',
         caption:
           '오늘의 데일리 3문제 루틴 — 연령 맞춤형 하루 3문제로 꾸준히 도전하는 미니 챌린지 모달',
@@ -451,7 +451,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'price-tracker',
-    number: '05',
+    number: 'S-03',
     name: '음료·식자재 최저가 트래커',
     category: 'LIVING · PRICE',
     filterGroup: '웹 앱',
@@ -495,7 +495,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'price-tracker-beverage',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.34.13_e30256fc.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.34.13_e30256fc.webp',
         label: '음료·공산품 비교',
         caption:
           '음료·공산품 단가 비교 — 쿠팡·네이버·에누리 실결제금액, 캔당 단가 및 120일 최저가 배지',
@@ -503,7 +503,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'price-tracker-direct',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.32.09_7df20ddb.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.32.09_7df20ddb.webp',
         label: '다담 직배송 목록',
         caption:
           '다담몰 직배송 식자재 전용 목록 — 29종 품목 검색, 카테고리 필터 및 120일 최저가 마크 (스크롤 가능)',
@@ -511,7 +511,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'price-tracker-guide',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.33.27_b65413cc.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.33.27_b65413cc.webp',
         label: '1분 실무 가이드',
         caption:
           '1분 실무 사용 가이드 — 직링크 고정, 1박스 실결제금액 확인 및 말로 등록 AI 자동 기록 안내',
@@ -521,7 +521,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'k-pyramid',
-    number: '06',
+    number: 'J-03',
     name: '지식의 피라미드 (Pyramid of Knowledge)',
     category: 'EDU · QUIZ',
     filterGroup: '웹 앱',
@@ -565,7 +565,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'k-pyramid-home',
-        dataUrl: '/assets/aistudio/k_pyramid_home_clean.png',
+        dataUrl: '/assets/aistudio/k_pyramid_home_clean.webp',
         label: '메인 홈',
         caption:
           '지식의 피라미드 메인 홈 — 실시간 성적 백분위, 오늘의 상식 팁, 초급·중급·고급 난이도 선택 및 15초 타이머',
@@ -573,7 +573,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'k-pyramid-beginner',
-        dataUrl: '/assets/aistudio/k_pyramid_beginner_clean.png',
+        dataUrl: '/assets/aistudio/k_pyramid_beginner_clean.webp',
         label: '초급 · 언어/맞춤법',
         caption:
           '초급 단계 퀴즈 화면 — 언어/맞춤법 문항, 15초 카운트다운 게이지 및 연속 정답 표시',
@@ -581,7 +581,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'k-pyramid-intermediate',
-        dataUrl: '/assets/aistudio/k_pyramid_intermediate_clean.png',
+        dataUrl: '/assets/aistudio/k_pyramid_intermediate_clean.webp',
         label: '중급 · 역사/문화',
         caption:
           '중급 단계 퀴즈 화면 — 한국사·문화유산 상식 문제 풀이 및 북마크 기능',
@@ -589,7 +589,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'k-pyramid-advanced',
-        dataUrl: '/assets/aistudio/k_pyramid_advanced_clean.png',
+        dataUrl: '/assets/aistudio/k_pyramid_advanced_clean.webp',
         label: '고급 · 사회/법률',
         caption:
           '고급 단계 퀴즈 화면 — 사회·법률 심화 상식 문항 및 4지선다 테스트 인터페이스',
@@ -599,7 +599,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'pdf-to-jpg',
-    number: '07',
+    number: 'S-04',
     name: 'PDF to JPG',
     category: 'WINDOWS · UTILITY',
     filterGroup: 'Windows 앱',
@@ -643,7 +643,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'pdf-to-jpg-main',
-        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.39.13_b5c366a3.png',
+        dataUrl: '/assets/aistudio/Screenshot_2026-11-24_at_16.39.13_b5c366a3.webp',
         label: '메인 변환 창',
         caption:
           'PDF to JPG 메인 화면 — 드래그 앤 드롭, 각 PDF와 같은 폴더 저장 옵션 및 우클릭 즉시 변환 지원',
@@ -653,7 +653,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'wrong-way',
-    number: '08',
+    number: 'J-04',
     name: 'WRONG WAY – 반대로 게임',
     category: 'GAME · REACTION',
     filterGroup: '웹 앱',
@@ -697,7 +697,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'wrong-way-home',
-        dataUrl: '/assets/aistudio/wrong_way_home_clean.png',
+        dataUrl: '/assets/aistudio/wrong_way_home_clean.webp',
         label: '메인 홈 · 내 기록',
         caption:
           'WRONG WAY – 반대로 게임 메인 홈 — 반대로/색깔 버튼 모드 선택 및 최고 점수·플레이 횟수·오늘의 도전 기록',
@@ -705,7 +705,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'wrong-way-arrow',
-        dataUrl: '/assets/aistudio/wrong_way_arrow_clean.png',
+        dataUrl: '/assets/aistudio/wrong_way_arrow_clean.webp',
         label: '반대로 · 8방향 하드',
         caption:
           '하드모드 화살표 플레이 화면 — 대각선 포함 8방향 반대 방향 버튼, 콤보·배수 및 제한시간 게이지',
@@ -713,7 +713,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'wrong-way-color',
-        dataUrl: '/assets/aistudio/wrong_way_color_clean.png',
+        dataUrl: '/assets/aistudio/wrong_way_color_clean.webp',
         label: '색깔 버튼 · 하드',
         caption:
           '색깔 버튼 하드모드 화면 — 중앙에 제시된 색깔의 반대 색 버튼을 빠르게 선택하는 두뇌 반응 테스트',
@@ -723,7 +723,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'mini-motorways',
-    number: '09',
+    number: 'J-05',
     name: '미니 모터웨이즈',
     category: 'GAME · SIMULATION',
     filterGroup: '웹 앱',
@@ -767,7 +767,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'mini-motorways-play',
-        dataUrl: '/assets/aistudio/mini_motorways_play_clean.png',
+        dataUrl: '/assets/aistudio/mini_motorways_play_clean.webp',
         label: '도시 교통 설계',
         caption:
           '미니 모터웨이즈 플레이 화면 — 같은 색 집·건물 도로 연결, 강 다리 건설 및 하단 6종 설계 도구 바',
@@ -775,7 +775,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'mini-motorways-home',
-        dataUrl: '/assets/aistudio/mini_motorways_home_clean.png',
+        dataUrl: '/assets/aistudio/mini_motorways_home_clean.webp',
         label: '게임 안내 · 시작',
         caption:
           '미니 모터웨이즈 시작 화면 — 도로·다리·로터리·신호등·고속도로·삭제 규칙 안내 및 최고 기록 표시',
@@ -783,7 +783,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'mini-motorways-weekly',
-        dataUrl: '/assets/aistudio/mini_motorways_weekly_clean.png',
+        dataUrl: '/assets/aistudio/mini_motorways_weekly_clean.webp',
         label: '주간 보급품 선택',
         caption:
           '1주차 완료 보상 선택 화면 — 로터리 +1 & 도로 +10 또는 도로 +20 중 전략 선택',
@@ -793,7 +793,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'family-maker-book',
-    number: '10',
+    number: 'S-05',
     name: '온가족 메이커북 (Family Maker Book)',
     category: 'ARCHIVE · PORTFOLIO',
     filterGroup: '웹 앱',
@@ -837,7 +837,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'family-maker-book-cover',
-        dataUrl: '/assets/aistudio/image_4d69f092.png',
+        dataUrl: '/assets/aistudio/image_4d69f092.webp',
         label: '메인 아카이브',
         caption:
           '온가족 메이커북 (Family Maker Book) — 히어로 아카이브 및 등록 도구 목록 화면',
@@ -847,7 +847,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'jinan-fresh',
-    number: '11',
+    number: 'S-06',
     name: '진안프레쉬유통',
     category: 'CORPORATE · AGRI',
     filterGroup: '웹 앱',
@@ -891,7 +891,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'jinan-fresh-hero',
-        dataUrl: '/assets/aistudio/_____2026-11-29_221255_17533cb8.png',
+        dataUrl: '/assets/aistudio/_____2026-11-29_221255_17533cb8.webp',
         label: '메인 홈 · 회사소개',
         caption:
           '진안프레쉬유통 메인 홈 — 전북특별자치도 진안군 부귀면 산지 전경 및 법인 개요·회사소개',
@@ -899,7 +899,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
       {
         id: 'jinan-fresh-business',
-        dataUrl: '/assets/aistudio/_____2026-11-29_221347_41d882b6.png',
+        dataUrl: '/assets/aistudio/_____2026-11-29_221347_41d882b6.webp',
         label: '4대 사업영역',
         caption:
           '진안프레쉬유통 사업영역 — 농작물 재배·생산, 유통·가공·판매, 식자재 공급, 물류·보관 관리 4대 핵심 기능',
@@ -909,7 +909,7 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
   },
   {
     id: 'filter-note',
-    number: '12',
+    number: 'S-07',
     name: '필터노트 (FilterNote)',
     category: 'OPERATIONS · FILTER',
     filterGroup: '웹 앱',
@@ -953,11 +953,105 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     screenshots: [
       {
         id: 'filter-note-home',
-        dataUrl: '/assets/aistudio/_____2026-11-29_205149_45fe74ad.png',
+        dataUrl: '/assets/aistudio/_____2026-11-29_205149_45fe74ad.webp',
         label: '메인 안내 화면',
         caption:
           '필터노트 메인 화면 — 다지점 정수기 1~4단계 필터 경과 추적, 10~12개월 발주 계산기 및 기본 등록 지원 지점 안내',
         layout: 'card',
+      },
+    ],
+  },
+  {
+    id: 'flash-edge',
+    number: 'J-06',
+    name: '플래시 엣지 (FLASH EDGE)',
+    category: 'GAME · CYBERPUNK',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '사이버펑크 네온 액션 게임',
+    status: '라이브 배포 중 · AI Studio 퍼블리시',
+    theme: 'zami',
+    publishPlatform: 'AI Studio',
+    aiStudioAccount: 'kimhagyeong2@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: '',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · kimhagyeong2@gmail.com 계정으로 AI Studio에서 제작·퍼블리시 (https://flashedge.ai.studio/) · 외부 이미지·음원 없이 실시간 네온 Canvas 그래픽 & Web Audio 합성 사운드 구현 · 일반/방패(SHIELD)/러시(RUSH) 노트, 20콤보 피버(2배), 7일 출석 보상, 발전과제 22종, 럭키 박스, 칼 스킨 5종 및 오프라인 PWA 설치·기기별 자동 저장 지원',
+    isPublished: true,
+    visualLabel: 'FLASH EDGE',
+    visualCaption: '초고속 사이버펑크 슬래셔 · PWA 지원',
+    summary:
+      '사방에서 몰려오는 네온 노트를 터치 스와이프와 방향키로 베어내는 초고속 사이버펑크 아케이드 액션 게임입니다. 외부 이미지·음원 없이 실시간 네온 그래픽과 합성 사운드로 구현되어 가볍고 즉각적인 타격감을 제공하며, PWA 홈 화면 추가로 오프라인에서도 앱처럼 즐길 수 있습니다.',
+    purpose:
+      '일반·방패(SHIELD)·러시(RUSH) 노트에 맞춘 직관적인 슬래시 손맛과 CLUTCH! 슬로모션, 20콤보 피버 모드, 그리고 7일 출석 보상·발전과제 22종·럭키 박스·칼 스킨 5종까지 로그인 없이 내 기기에서 바로 모으고 성장시키는 아케이드 액션을 만들기 위해 주니어 빌더가 제작했습니다.',
+    highlights: [
+      '전투·판정 시스템: 스와이프·마우스 드래그·키보드(방향키/WASD/Space 연타) 지원, 일반·방패(2타)·러시(1.5초 연타) 노트 및 GOOD/PERFECT/CLUTCH!(0.25초 슬로모션)·20콤보 피버(점수 2배)',
+      '보상·성장 콘텐츠: 기기 날짜 기준 7일 연속 출석(50~500보석), 5단계 난이도 발전과제 22종, 럭키 박스(30보석), 궤적·음색이 다른 칼 스킨 5종 상점',
+      '편의·PWA 오프라인: 사운드·진동 햅틱 통합 설정, 튜토리얼 SKIP/다시 보기, 최고 점수·보석·스킨 기기별 자동 저장 및 홈 화면 앱 설치 지원',
+    ],
+    tags: ['사이버펑크액션', '네온슬래셔', 'PWA게임', '주니어빌더'],
+    tools: ['AI Studio', 'Gemini', 'React', 'Tailwind CSS'],
+    link: 'https://flashedge.ai.studio/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 6장 보기)',
+    startedAt: '2026.12.03',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'AI Studio 라이브 주소(flashedge.ai.studio) 및 크롭 편집된 모바일 스크린샷 6장 연결 완료 · kimhagyeong2@gmail.com 계정 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'flash-edge-home',
+        dataUrl: '/assets/aistudio/flash_edge_home_clean.jpg',
+        label: '메인 홈 · PLAY',
+        caption:
+          '플래시 엣지 메인 홈 — 장착 블레이드, PLAY 시작, 일일 보상·발전과제·럭키 박스·칼 스킨·튜토리얼 및 홈 화면 추가(PWA)',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'flash-edge-tutorial',
+        dataUrl: '/assets/aistudio/flash_edge_tutorial_clean.jpg',
+        label: '전투 · 튜토리얼',
+        caption:
+          '전투 튜토리얼 화면 — 중앙 코어를 향해 날아오는 네온 노트를 스와이프 또는 방향키/WASD로 베는 실전 조작과 SKIP 지원',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'flash-edge-missions',
+        dataUrl: '/assets/aistudio/flash_edge_missions_clean.jpg',
+        label: '발전과제 22종',
+        caption:
+          '발전과제(MISSIONS) 모달 — 쉬움·보통·어려움·도전·극한 5단계 난이도별 22종 미션 진행도 및 보석 보상 수령',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'flash-edge-daily',
+        dataUrl: '/assets/aistudio/flash_edge_daily_clean.jpg',
+        label: '7일 출석 보상',
+        caption:
+          '7일 출석 일일 보상 — 연속 출석 시 1일차 50보석부터 7일차 500보석까지 자동 누적 지급',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'flash-edge-blades',
+        dataUrl: '/assets/aistudio/flash_edge_blades_clean.jpg',
+        label: '칼 스킨 상점',
+        caption:
+          '칼 스킨(BLADES) 상점 — 베이직 시안, 크림슨 카타나 등 검기 궤적·파편·음색이 다른 5종 블레이드 선택 및 구매',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'flash-edge-luckybox',
+        dataUrl: '/assets/aistudio/flash_edge_luckybox_clean.jpg',
+        label: '럭키 박스',
+        caption:
+          '럭키 박스(LUCKY BOX) — 30보석으로 5~100보석 잭팟 또는 칼 스킨 50% 할인권에 도전하는 확률형 보상 상자',
+        layout: 'tall-mobile',
       },
     ],
   },
@@ -972,14 +1066,50 @@ export function inferCreator(builder: string, explicitCreator?: string): Creator
   return 'me';
 }
 
+export function getBuilderNumberPrefix(builder: string, explicitCreator?: string): string {
+  const creator = inferCreator(builder, explicitCreator);
+  if (creator === 'junior') return 'J-';
+  if (creator === 'together') return 'T-';
+  return 'S-';
+}
+
+export function getNextBuilderNumber(
+  projects: Array<{ number: string; builder?: string; creator?: string }>,
+  builder: string,
+  explicitCreator?: string
+): string {
+  const prefix = getBuilderNumberPrefix(builder, explicitCreator);
+  let maxSeq = 0;
+  for (const item of projects) {
+    const raw = (item.number || '').trim().toUpperCase();
+    if (!raw.startsWith(prefix)) continue;
+    const match = raw.slice(prefix.length).match(/^(\d+)/);
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (Number.isFinite(parsed) && parsed > maxSeq) {
+        maxSeq = parsed;
+      }
+    }
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(2, '0')}`;
+}
+
+function parseTrailingOrderNumber(numStr: string): number {
+  const match = (numStr || '').trim().match(/(\d+)$/);
+  return match ? Number.parseInt(match[1], 10) : 0;
+}
+
 export function sortProjectsChronologically<T extends { number: string; startedAt?: string }>(
   list: T[]
 ): T[] {
   return [...list].sort((a, b) => {
-    const dateA = (a.startedAt || '9999.99.99').trim();
-    const dateB = (b.startedAt || '9999.99.99').trim();
-    if (dateA !== dateB) return dateA.localeCompare(dateB);
-    return a.number.localeCompare(b.number, 'en', { numeric: true });
+    const dateA = (a.startedAt || '0000.00.00').trim();
+    const dateB = (b.startedAt || '0000.00.00').trim();
+    if (dateA !== dateB) return dateB.localeCompare(dateA);
+    const numA = parseTrailingOrderNumber(a.number);
+    const numB = parseTrailingOrderNumber(b.number);
+    if (numA !== numB) return numB - numA;
+    return b.number.localeCompare(a.number, 'en', { numeric: true });
   });
 }
 
@@ -992,6 +1122,14 @@ export function sanitizeProjectId(raw: string): string {
   return (cleaned || `app-${Date.now()}`).slice(0, 128);
 }
 
+export function normalizeAssetUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('/assets/aistudio/') && trimmed.endsWith('.png')) {
+    return `${trimmed.slice(0, -4)}.webp`;
+  }
+  return trimmed;
+}
+
 export function normalizeScreenshots(raw: unknown): ProjectScreenshot[] {
   if (!Array.isArray(raw)) return [];
   const results: ProjectScreenshot[] = [];
@@ -1002,7 +1140,7 @@ export function normalizeScreenshots(raw: unknown): ProjectScreenshot[] {
     if (typeof obj.dataUrl !== 'string' || !obj.dataUrl.trim()) continue;
     const shot: ProjectScreenshot = {
       id: sanitizeProjectId(typeof obj.id === 'string' && obj.id ? obj.id : `shot-${idx + 1}`),
-      dataUrl: obj.dataUrl.slice(0, 700000),
+      dataUrl: normalizeAssetUrl(obj.dataUrl).slice(0, 700000),
       caption: typeof obj.caption === 'string' ? obj.caption.slice(0, 300) : '',
       layout:
         obj.layout === 'tall-mobile' || obj.layout === 'tall-desktop' || obj.layout === 'card'
@@ -1051,7 +1189,9 @@ export function toShowcasePayload(
   const cleanName = (project.name || '').trim().slice(0, 120) || '이름 없는 앱';
   const payload: Record<string, unknown> = {
     id: cleanId,
-    number: (project.number || '').trim().slice(0, 16) || '01',
+    number:
+      (project.number || '').trim().slice(0, 16) ||
+      `${getBuilderNumberPrefix(project.builder, project.creator)}01`,
     name: cleanName,
     category: (project.category || 'FAMILY · TOOL').trim().slice(0, 60),
     filterGroup: project.filterGroup || '웹 앱',

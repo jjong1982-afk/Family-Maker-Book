@@ -309,6 +309,59 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'flash-edge':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="feBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#081523" />
+                <stop offset="100%" stopColor="#040911" />
+              </linearGradient>
+              <linearGradient id="feSlash" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stopColor="#22d3ee" />
+                <stop offset="55%" stopColor="#ffffff" />
+                <stop offset="100%" stopColor="#38bdf8" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#feBg)" />
+            <circle
+              cx="20"
+              cy="20"
+              r="11.5"
+              fill="none"
+              stroke="#0ea5e9"
+              strokeWidth="1.6"
+              strokeOpacity="0.85"
+            />
+            <circle
+              cx="20"
+              cy="20"
+              r="6.2"
+              fill="none"
+              stroke="#22d3ee"
+              strokeWidth="1.2"
+              strokeOpacity="0.55"
+              strokeDasharray="6 3"
+            />
+            <path
+              d="M20 5.5v4.5M20 30v4.5M5.5 20H10M30 20h4.5"
+              stroke="#38bdf8"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeOpacity="0.8"
+            />
+            <path
+              d="M11 29L29 11"
+              stroke="url(#feSlash)"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+            <circle cx="20" cy="20" r="2.3" fill="#fbbf24" />
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { TouchEvent } from 'react';
 import {
   ArrowUpRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   Lock,
   Maximize2,
+  Share2,
   X,
 } from 'lucide-react';
 import {
@@ -14,28 +16,45 @@ import {
   ProjectScreenshot,
 } from '../data/projects';
 import { getBuilderShortTag } from '../utils/showcaseFilters';
+import { buildProjectShareUrl, shareLinkWithFallback } from '../utils/shareUtils';
 import { AppMiniLogo } from './AppMiniLogo';
 
 interface ProjectDetailModalProps {
   project: PortfolioProject;
+  isLightboxOpen?: boolean;
   onClose: () => void;
-  onZoomScreenshot: (shot: ProjectScreenshot) => void;
+  onZoomScreenshot: (shots: ProjectScreenshot[], index: number) => void;
 }
 
 export function ProjectDetailModal({
   project,
+  isLightboxOpen = false,
   onClose,
   onZoomScreenshot,
 }: ProjectDetailModalProps) {
   const [shotIdx, setShotIdx] = useState(0);
+  const [sharedFeedback, setSharedFeedback] = useState<'shared' | 'copied' | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const shots = project.screenshots;
   const safeIdx = Math.min(shotIdx, Math.max(0, shots.length - 1));
   const activeShot = shots[safeIdx] ?? null;
 
+  const handleShareProject = async () => {
+    const shareUrl = buildProjectShareUrl(project.id);
+    const outcome = await shareLinkWithFallback({
+      title: `[온가족 메이커북] ${project.name}`,
+      text: `${project.number} · ${project.summary}`,
+      url: shareUrl,
+    });
+    if (outcome !== 'cancelled') {
+      setSharedFeedback(outcome);
+      window.setTimeout(() => setSharedFeedback(null), 2000);
+    }
+  };
+
   useEffect(() => {
     const handleArrow = (e: KeyboardEvent) => {
-      if (shots.length <= 1) return;
+      if (isLightboxOpen || shots.length <= 1) return;
       if (e.key === 'ArrowRight') {
         setShotIdx((prev) => (prev + 1) % shots.length);
       } else if (e.key === 'ArrowLeft') {
@@ -44,7 +63,7 @@ export function ProjectDetailModal({
     };
     window.addEventListener('keydown', handleArrow);
     return () => window.removeEventListener('keydown', handleArrow);
-  }, [shots.length]);
+  }, [isLightboxOpen, shots.length]);
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     touchStartXRef.current = e.touches[0]?.clientX ?? null;
@@ -84,7 +103,7 @@ export function ProjectDetailModal({
             <AppMiniLogo project={project} size="sm" />
             <div className="min-w-0">
               <div className="flex items-center gap-2 font-mono text-[10px] text-[#8a726c]">
-                <span>SPEC NO.{project.number}</span>
+                <span className="font-bold text-[#92361e]">SPEC {project.number}</span>
                 <span>·</span>
                 <span className="truncate">{project.type}</span>
               </div>
@@ -95,11 +114,32 @@ export function ProjectDetailModal({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleShareProject()}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#dfd9cb] bg-[#ffffff] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:border-[#92361e] hover:text-[#92361e] transition-colors whitespace-nowrap"
+              aria-label="이 작품 공유하기"
+            >
+              {sharedFeedback ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#41594c]" />
+                  <span className="text-[#41594c]">
+                    {sharedFeedback === 'shared' ? '공유됨!' : '링크 복사됨!'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3.5 w-3.5 text-[#92361e]" />
+                  <span className="hidden xs:inline sm:inline">공유</span>
+                </>
+              )}
+            </button>
             {activeShot && (
               <button
                 type="button"
-                onClick={() => onZoomScreenshot(activeShot)}
+                onClick={() => onZoomScreenshot(shots, safeIdx)}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#e6e2de] bg-[#f2ede9] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#e6e2de] transition-colors"
+                aria-label="스크린샷 크게 보기"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">크게 보기</span>
@@ -183,6 +223,7 @@ export function ProjectDetailModal({
                         <img
                           src={activeShot.dataUrl}
                           alt={activeShot.caption || `${project.name} 화면`}
+                          decoding="async"
                           className="block h-auto w-full"
                         />
                       </div>
@@ -198,6 +239,7 @@ export function ProjectDetailModal({
                         <img
                           src={activeShot.dataUrl}
                           alt={activeShot.caption || `${project.name} 화면`}
+                          decoding="async"
                           className="block h-auto w-full"
                         />
                       </div>
@@ -207,6 +249,7 @@ export function ProjectDetailModal({
                       <img
                         src={activeShot.dataUrl}
                         alt={activeShot.caption || `${project.name} 화면`}
+                        decoding="async"
                         className="block max-h-[430px] w-auto object-contain"
                       />
                     </div>
@@ -397,7 +440,7 @@ export function ProjectDetailModal({
 
                 <div className="flex items-center justify-between border-t border-[#dfd9cb] pt-3 font-mono text-[10px] text-[#56423d]">
                   <span>ARCHIVE INDEX</span>
-                  <span>SPEC #{project.number}</span>
+                  <span>SPEC {project.number}</span>
                 </div>
               </aside>
             </div>

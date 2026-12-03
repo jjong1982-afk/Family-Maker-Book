@@ -4,22 +4,17 @@ import {
   Check,
   Copy,
   Database,
-  Eye,
-  EyeOff,
   ExternalLink,
   Lock,
   LogOut,
-  Pencil,
   Plus,
   RefreshCw,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
-import { ManagedProject } from '../data/projects';
+import { getNextBuilderNumber, ManagedProject } from '../data/projects';
 import {
   buildAllAiContextText,
-  buildAiContextText,
   deleteManagedProject,
   isAdminUser,
   saveManagedProject,
@@ -27,12 +22,11 @@ import {
 } from '../services/projectRepository';
 import {
   createBlankProject,
-  getPlatformAccountRows,
-  getSafeDeployUrl,
   PLATFORM_FILTERS,
   PlatformFilter,
-  renderTextWithClickableUrls,
 } from '../utils/adminHelpers';
+import { AdminProjectInspectModal } from './AdminProjectInspectModal';
+import { AdminProjectList } from './AdminProjectList';
 import { ProjectEditFormModal } from './ProjectEditFormModal';
 
 interface AdminConsoleModalProps {
@@ -155,7 +149,7 @@ export function AdminConsoleModal({
   };
 
   const handleOpenNew = () => {
-    const nextNum = String(projects.length + 1).padStart(2, '0');
+    const nextNum = getNextBuilderNumber(projects, '수석 빌더 (Lead Builder)', 'me');
     setEditingProject(createBlankProject(nextNum));
     setIsCreatingNew(true);
     setConsoleError(null);
@@ -520,545 +514,37 @@ export function AdminConsoleModal({
               </div>
             </div>
 
-            {/* Responsive Card List for Mobile / Tablet / Narrow Browser Windows (< lg) */}
-            <div className="space-y-3 lg:hidden">
-              {filteredProjects.length === 0 ? (
-                <div className="rounded-sm border border-[#e6e2de] bg-[#ffffff] px-4 py-10 text-center text-xs text-[#56423d]">
-                  검색 조건에 맞는 앱이 없습니다.
-                </div>
-              ) : (
-                filteredProjects.map((p) => {
-                  const isJunior =
-                    p.filterGroup === '주니어 빌더' ||
-                    p.creator !== 'me' ||
-                    p.builder.includes('주니어');
-                  const accountRows = getPlatformAccountRows(p);
-
-                  return (
-                    <div
-                      key={p.id}
-                      className="rounded-sm border border-[#e6e2de] bg-[#ffffff] p-4 space-y-3"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-2 min-w-0">
-                          <span className="font-mono text-xs font-bold text-[#92361e] shrink-0 pt-0.5">
-                            {p.number}
-                          </span>
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => setInspectProject(p)}
-                              className="text-left text-sm font-bold text-[#1c1b19] hover:text-[#92361e] transition-colors"
-                            >
-                              {p.name}
-                            </button>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[#8a726c]">
-                              <span className="break-all">{p.id}</span>
-                              <span>·</span>
-                              <span className="whitespace-nowrap">스크린샷 {p.screenshots.length}장</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0">
-                          {p.isPublished !== false ? (
-                            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#41594c] whitespace-nowrap">
-                              <Eye className="h-3.5 w-3.5" />
-                              공개
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8a726c] whitespace-nowrap">
-                              <EyeOff className="h-3.5 w-3.5" />
-                              비공개
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span
-                          className={`inline-block rounded-xs border px-2 py-0.5 font-mono text-[10px] font-bold whitespace-nowrap ${
-                            isJunior
-                              ? 'border-[#41594c]/30 bg-[#eef5f0] text-[#41594c]'
-                              : 'border-[#92361e]/30 bg-[#fdf3ef] text-[#92361e]'
-                          }`}
-                        >
-                          {isJunior ? '주니어 빌더' : '수석 빌더'}
-                        </span>
-                        <span className="inline-block rounded-xs border border-[#dfd9cb] bg-[#f8f3ef] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1c1b19] whitespace-nowrap">
-                          {p.publishPlatform || '미지정'}
-                        </span>
-                        <span className="font-mono text-[10px] text-[#56423d] whitespace-nowrap">
-                          {p.filterGroup} · {p.startedAt || '날짜 미기재'}
-                        </span>
-                      </div>
-
-                      <div className="rounded-xs border border-[#efebe6] bg-[#fdfcf9] px-3 py-2 space-y-1.5">
-                        {getSafeDeployUrl(p.link || p.pendingUrl) && (
-                          <div className="flex flex-wrap items-center gap-1.5 border-b border-[#efebe6] pb-1.5">
-                            <span className="font-mono text-[10px] font-bold text-[#56423d] shrink-0">
-                              배포주소:
-                            </span>
-                            <a
-                              href={getSafeDeployUrl(p.link || p.pendingUrl)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#92361e] hover:underline break-all"
-                            >
-                              <span>{getSafeDeployUrl(p.link || p.pendingUrl)}</span>
-                              <ExternalLink className="h-3 w-3 shrink-0" />
-                            </a>
-                          </div>
-                        )}
-                        {accountRows.length > 0 ? (
-                          <div className="space-y-1 font-mono text-[11px] text-[#38342e] break-all">
-                            {accountRows.map((row) => (
-                              <div key={`${row.platform}-${row.value}`} className="flex items-start gap-1.5">
-                                <span className="shrink-0 font-bold text-[#92361e]">
-                                  {row.platform}:
-                                </span>
-                                <span className="min-w-0 break-all">{row.value}</span>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="font-mono text-[11px] text-[#8a726c]">
-                            등록된 플랫폼 계정 없음
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-[#f2ede9]">
-                        <button
-                          type="button"
-                          onClick={() => setInspectProject(p)}
-                          className="rounded-xs border border-[#e6e2de] bg-[#ffffff] px-2.5 py-1.5 text-[11px] font-semibold text-[#1c1b19] hover:border-[#92361e] whitespace-nowrap"
-                        >
-                          상세
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void copyText(buildAiContextText(p), p.id)}
-                          className="inline-flex items-center gap-1 rounded-xs border border-[#e6e2de] bg-[#ffffff] px-2.5 py-1.5 text-[11px] font-semibold text-[#1c1b19] hover:border-[#41594c] whitespace-nowrap"
-                          title="AI 컨텍스트 복사"
-                        >
-                          {copiedId === p.id ? (
-                            <>
-                              <Check className="h-3 w-3 text-[#41594c]" />
-                              <span className="text-[#41594c]">복사됨</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>AI 복사</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(p)}
-                          className="inline-flex items-center gap-1 rounded-xs border border-[#dfd9cb] bg-[#f8f3ef] px-2.5 py-1.5 text-[11px] font-semibold text-[#1c1b19] hover:bg-[#ece7e3] whitespace-nowrap"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          <span>수정</span>
-                        </button>
-
-                        {confirmDeleteId === p.id ? (
-                          <button
-                            type="button"
-                            disabled={busyAction}
-                            onClick={() => void handleDelete(p.id)}
-                            className="rounded-xs bg-[#93000a] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#b31b24] whitespace-nowrap"
-                          >
-                            삭제 확인
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(p.id)}
-                            className="rounded-xs border border-[#e6e2de] bg-[#ffffff] p-1.5 text-[#8a726c] hover:border-[#93000a] hover:text-[#93000a]"
-                            aria-label={`${p.name} 삭제`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Management Console Table (Desktop lg+) */}
-            <div className="hidden lg:block overflow-x-auto rounded-sm border border-[#e6e2de] bg-[#ffffff]">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#e6e2de] bg-[#f8f3ef] font-mono text-[11px] text-[#56423d]">
-                    <th className="px-4 py-3 font-bold whitespace-nowrap">번호 · 앱 이름</th>
-                    <th className="px-4 py-3 font-bold whitespace-nowrap">빌더 · 분류</th>
-                    <th className="px-4 py-3 font-bold whitespace-nowrap">퍼블리쉬 위치</th>
-                    <th className="px-4 py-3 font-bold whitespace-nowrap">연결 계정 · ID</th>
-                    <th className="px-4 py-3 font-bold whitespace-nowrap">공개 전시</th>
-                    <th className="px-4 py-3 text-right font-bold whitespace-nowrap">관리</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#e6e2de]">
-                  {filteredProjects.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-[#56423d]">
-                        검색 조건에 맞는 앱이 없습니다.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredProjects.map((p) => {
-                      const isJunior =
-                        p.filterGroup === '주니어 빌더' ||
-                        p.creator !== 'me' ||
-                        p.builder.includes('주니어');
-                      const accountRows = getPlatformAccountRows(p);
-
-                      return (
-                        <tr key={p.id} className="hover:bg-[#fdf8f5] transition-colors align-top">
-                          <td className="px-4 py-3.5 min-w-[200px]">
-                            <div className="flex items-start gap-2">
-                              <span className="font-mono text-xs font-bold text-[#92361e] shrink-0">
-                                {p.number}
-                              </span>
-                              <div className="min-w-0">
-                                <button
-                                  type="button"
-                                  onClick={() => setInspectProject(p)}
-                                  className="text-left font-bold text-[#1c1b19] hover:text-[#92361e] transition-colors"
-                                >
-                                  {p.name}
-                                </button>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[#8a726c]">
-                                  <span className="break-all">{p.id}</span>
-                                  <span>·</span>
-                                  <span className="whitespace-nowrap">스크린샷 {p.screenshots.length}장</span>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            <span
-                              className={`inline-block rounded-xs border px-2 py-0.5 font-mono text-[10px] font-bold ${
-                                isJunior
-                                  ? 'border-[#41594c]/30 bg-[#eef5f0] text-[#41594c]'
-                                  : 'border-[#92361e]/30 bg-[#fdf3ef] text-[#92361e]'
-                              }`}
-                            >
-                              {isJunior ? '주니어 빌더' : '수석 빌더'}
-                            </span>
-                            <div className="mt-1 font-mono text-[10px] text-[#56423d]">
-                              {p.filterGroup} · {p.startedAt || '날짜 미기재'}
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-3.5 min-w-[170px] max-w-[240px]">
-                            <span className="inline-block rounded-xs border border-[#dfd9cb] bg-[#f8f3ef] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1c1b19] whitespace-nowrap">
-                              {p.publishPlatform || '미지정'}
-                            </span>
-                            {getSafeDeployUrl(p.link || p.pendingUrl) && (
-                              <a
-                                href={getSafeDeployUrl(p.link || p.pendingUrl)!}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="새 창으로 배포 사이트 열기"
-                                className="mt-1.5 flex items-start gap-1 font-mono text-[11px] font-semibold text-[#92361e] hover:underline break-all"
-                              >
-                                <span>
-                                  {getSafeDeployUrl(p.link || p.pendingUrl)!.replace(/^https?:\/\//, '')}
-                                </span>
-                                <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
-                              </a>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3.5 min-w-[230px] max-w-[310px]">
-                            {accountRows.length > 0 ? (
-                              <div className="space-y-1 font-mono text-[11px] text-[#38342e]">
-                                {accountRows.map((row) => (
-                                  <div key={`${row.platform}-${row.value}`} className="flex items-start gap-1.5">
-                                    <span className="shrink-0 font-bold text-[#92361e]">
-                                      {row.platform}:
-                                    </span>
-                                    <span className="min-w-0 break-all">{row.value}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <span className="font-mono text-[11px] text-[#8a726c] whitespace-nowrap">
-                                등록된 플랫폼 계정 없음
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            {p.isPublished !== false ? (
-                              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#41594c]">
-                                <Eye className="h-3.5 w-3.5" />
-                                공개
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8a726c]">
-                                <EyeOff className="h-3.5 w-3.5" />
-                                비공개
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => setInspectProject(p)}
-                                className="rounded-xs border border-[#e6e2de] bg-[#ffffff] px-2 py-1 text-[11px] font-semibold text-[#1c1b19] hover:border-[#92361e]"
-                              >
-                                상세
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void copyText(buildAiContextText(p), p.id)}
-                                className="inline-flex items-center gap-1 rounded-xs border border-[#e6e2de] bg-[#ffffff] px-2 py-1 text-[11px] font-semibold text-[#1c1b19] hover:border-[#41594c]"
-                                title="AI 컨텍스트 복사"
-                              >
-                                {copiedId === p.id ? (
-                                  <>
-                                    <Check className="h-3 w-3 text-[#41594c]" />
-                                    <span className="text-[#41594c]">복사됨</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="h-3 w-3" />
-                                    <span>AI 복사</span>
-                                  </>
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(p)}
-                                className="inline-flex items-center gap-1 rounded-xs border border-[#dfd9cb] bg-[#f8f3ef] px-2 py-1 text-[11px] font-semibold text-[#1c1b19] hover:bg-[#ece7e3]"
-                              >
-                                <Pencil className="h-3 w-3" />
-                                <span>수정</span>
-                              </button>
-
-                              {confirmDeleteId === p.id ? (
-                                <button
-                                  type="button"
-                                  disabled={busyAction}
-                                  onClick={() => void handleDelete(p.id)}
-                                  className="rounded-xs bg-[#93000a] px-2 py-1 text-[11px] font-bold text-white hover:bg-[#b31b24]"
-                                >
-                                  삭제 확인
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(p.id)}
-                                  className="rounded-xs border border-[#e6e2de] bg-[#ffffff] p-1 text-[#8a726c] hover:border-[#93000a] hover:text-[#93000a]"
-                                  aria-label={`${p.name} 삭제`}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <AdminProjectList
+              filteredProjects={filteredProjects}
+              copiedId={copiedId}
+              confirmDeleteId={confirmDeleteId}
+              busyAction={busyAction}
+              onInspect={setInspectProject}
+              onEdit={handleOpenEdit}
+              onCopyAiContext={(text, markId) => void copyText(text, markId)}
+              onConfirmDelete={setConfirmDeleteId}
+              onDelete={(appId) => void handleDelete(appId)}
+            />
           </div>
         )}
       </div>
 
       {/* Private App Detail Modal */}
       {inspectProject && (
-        <div
-          className="fixed inset-0 z-[55] flex items-center justify-center bg-[#171614]/65 p-2 sm:p-5"
-          onClick={() => setInspectProject(null)}
-        >
-          <div
-            className="flex max-h-[90dvh] w-full max-w-2xl min-w-0 flex-col overflow-hidden rounded-lg border border-[#dfd9cb] bg-[#fdfcf9] text-[#1c1b19] shadow-2xl [word-break:keep-all]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#dfd9cb] bg-[#f8f3ef] px-4 py-3.5 sm:px-5 shrink-0">
-              <div className="flex items-start justify-between gap-2 min-w-0">
-                <div className="min-w-0">
-                  <span className="block font-mono text-[11px] font-bold text-[#92361e] break-all">
-                    PRIVATE RECORD · #{inspectProject.number} ({inspectProject.id})
-                  </span>
-                  <h3 className="mt-0.5 text-base sm:text-lg font-bold text-[#1c1b19]">
-                    {inspectProject.name}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setInspectProject(null)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[#ece7e3] text-[#56423d] sm:hidden"
-                  aria-label="상세 모달 닫기"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void copyText(buildAiContextText(inspectProject), inspectProject.id)
-                  }
-                  className="inline-flex items-center gap-1 rounded-sm border border-[#dfd9cb] bg-[#ffffff] px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:border-[#41594c] whitespace-nowrap"
-                >
-                  {copiedId === inspectProject.id ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-[#41594c]" />
-                      <span className="text-[#41594c]">복사됨</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>AI 컨텍스트 복사</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleOpenEdit(inspectProject)}
-                  className="inline-flex items-center gap-1 rounded-sm bg-[#92361e] px-3 py-1.5 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] whitespace-nowrap"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>수정</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInspectProject(null)}
-                  className="hidden sm:flex h-8 w-8 items-center justify-center rounded-sm bg-[#ece7e3] text-[#56423d]"
-                  aria-label="상세 모달 닫기"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-xs min-w-0">
-              <div className="rounded-sm border border-[#dfd9cb] bg-[#f8f3ef] p-4 space-y-2.5">
-                <p className="font-mono text-[10px] font-bold tracking-wider text-[#92361e]">
-                  비공개 운영 · 배포 메타데이터 (/apps 전용)
-                </p>
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[11px]">
-                  <div className="min-w-0">
-                    <dt className="text-[#8a726c]">주 퍼블리쉬 위치</dt>
-                    <dd className="mt-0.5 font-bold text-[#1c1b19]">
-                      {inspectProject.publishPlatform || '미지정'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[#8a726c]">AI Studio 계정</dt>
-                    <dd className="mt-0.5 font-bold text-[#1c1b19] break-all">
-                      {inspectProject.aiStudioAccount || '미지정'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[#8a726c]">GitHub 계정 · 저장소</dt>
-                    <dd className="mt-0.5 font-bold text-[#1c1b19] break-all">
-                      {[inspectProject.githubAccount, inspectProject.githubRepo]
-                        .filter(Boolean)
-                        .join(' · ') || '미지정'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[#8a726c]">Vercel 계정 · 프로젝트</dt>
-                    <dd className="mt-0.5 font-bold text-[#1c1b19] break-all">
-                      {[inspectProject.vercelAccount, inspectProject.vercelProject]
-                        .filter(Boolean)
-                        .join(' · ') || '미지정'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[#8a726c]">Firebase 계정 · 프로젝트 ID</dt>
-                    <dd className="mt-0.5 text-[#1c1b19] break-all">
-                      {[inspectProject.firebaseAccount, inspectProject.firebaseProjectId]
-                        .filter(Boolean)
-                        .join(' · ') || '미지정'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[#8a726c]">전화번호 · 기타 계정</dt>
-                    <dd className="mt-0.5 text-[#1c1b19] break-all">
-                      {[inspectProject.phoneNumber, inspectProject.googleAccount]
-                        .filter(Boolean)
-                        .join(' · ') || '미지정'}
-                    </dd>
-                  </div>
-                  <div className="min-w-0 sm:col-span-2">
-                    <dt className="text-[#8a726c]">배포 주소 (클릭 시 새 창 이동)</dt>
-                    <dd className="mt-0.5">
-                      {getSafeDeployUrl(inspectProject.link || inspectProject.pendingUrl) ? (
-                        <a
-                          href={getSafeDeployUrl(inspectProject.link || inspectProject.pendingUrl)!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono font-bold text-[#92361e] hover:underline break-all"
-                        >
-                          <span>{getSafeDeployUrl(inspectProject.link || inspectProject.pendingUrl)}</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                        </a>
-                      ) : (
-                        <span className="text-[#8a726c]">미등록 / 로컬 전용</span>
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-                {inspectProject.architectureNote && (
-                  <div className="border-t border-[#e6e2de] pt-2.5">
-                    <span className="font-mono text-[10px] text-[#8a726c]">아키텍처·운영 메모</span>
-                    <p className="mt-1 leading-relaxed text-[#1c1b19]">
-                      {renderTextWithClickableUrls(inspectProject.architectureNote)}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2 min-w-0">
-                <p className="font-mono text-[10px] font-bold text-[#56423d]">공개 전시 정보</p>
-                <p className="font-semibold text-sm text-[#1c1b19]">{inspectProject.summary}</p>
-                <p className="leading-relaxed text-[#56423d]">{inspectProject.purpose}</p>
-                <div className="flex flex-wrap gap-x-2 gap-y-1 pt-1 font-mono text-[11px] text-[#56423d]">
-                  <span>빌더: {inspectProject.builder}</span>
-                  <span>·</span>
-                  <span>도구: {inspectProject.tools.join(', ')}</span>
-                  <span>·</span>
-                  <span>
-                    시작/수정: {inspectProject.startedAt || '미기재'} /{' '}
-                    {inspectProject.updatedAt || '미기재'}
-                  </span>
-                </div>
-                {inspectProject.link && (
-                  <a
-                    href={inspectProject.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-[#92361e] hover:underline break-all"
-                  >
-                    <span>{inspectProject.link}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" />
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <AdminProjectInspectModal
+          project={inspectProject}
+          copiedId={copiedId}
+          onCopyAiContext={(text, markId) => void copyText(text, markId)}
+          onEdit={handleOpenEdit}
+          onClose={() => setInspectProject(null)}
+        />
       )}
 
       {/* Add / Edit Form Modal */}
       {editingProject && (
         <ProjectEditFormModal
           initial={editingProject}
+          existingProjects={projects}
           isNew={isCreatingNew}
           busy={busyAction}
           error={consoleError}

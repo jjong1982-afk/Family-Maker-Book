@@ -3,6 +3,7 @@ import { ImagePlus, X } from 'lucide-react';
 import {
   BuilderRole,
   CreatorType,
+  getNextBuilderNumber,
   inferCreator,
   ManagedProject,
   ProjectFilterGroup,
@@ -16,6 +17,7 @@ import { compressImageToDataUrl } from '../utils/adminHelpers';
 
 interface ProjectEditFormModalProps {
   initial: ManagedProject;
+  existingProjects?: ManagedProject[];
   isNew: boolean;
   busy: boolean;
   error: string | null;
@@ -25,6 +27,7 @@ interface ProjectEditFormModalProps {
 
 export function ProjectEditFormModal({
   initial,
+  existingProjects = [],
   isNew,
   busy,
   error,
@@ -32,6 +35,7 @@ export function ProjectEditFormModal({
   onSubmit,
 }: ProjectEditFormModalProps) {
   const [form, setForm] = useState<ManagedProject>(initial);
+  const [autoNumberEnabled, setAutoNumberEnabled] = useState(isNew);
   const [highlightsText, setHighlightsText] = useState(initial.highlights.join('\n'));
   const [tagsText, setTagsText] = useState(initial.tags.join(', '));
   const [customTool, setCustomTool] = useState('');
@@ -62,10 +66,26 @@ export function ProjectEditFormModal({
   };
 
   const handleBuilderChange = (builder: BuilderRole) => {
+    const nextCreator = inferCreator(builder);
     setForm((prev) => ({
       ...prev,
       builder,
-      creator: inferCreator(builder),
+      creator: nextCreator,
+      number:
+        isNew && autoNumberEnabled
+          ? getNextBuilderNumber(existingProjects, builder, nextCreator)
+          : prev.number,
+    }));
+  };
+
+  const handleCreatorChange = (creator: CreatorType) => {
+    setForm((prev) => ({
+      ...prev,
+      creator,
+      number:
+        isNew && autoNumberEnabled
+          ? getNextBuilderNumber(existingProjects, prev.builder, creator)
+          : prev.number,
     }));
   };
 
@@ -386,17 +406,38 @@ export function ProjectEditFormModal({
                   className={`${inputClass} font-mono disabled:bg-[#f2ede9]`}
                 />
               </div>
-              <div className="min-w-0 md:col-span-2">
-                <label className="block font-mono text-[10px] text-[#56423d] mb-1">번호</label>
+              <div className="min-w-0 md:col-span-3">
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="block font-mono text-[10px] text-[#56423d]">
+                    번호 (J-/S-)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAutoNumberEnabled(true);
+                      setForm((prev) => ({
+                        ...prev,
+                        number: getNextBuilderNumber(existingProjects, prev.builder, prev.creator),
+                      }));
+                    }}
+                    className="font-mono text-[10px] font-bold text-[#92361e] hover:underline"
+                  >
+                    자동 추천
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
                   value={form.number}
-                  onChange={(e) => setForm({ ...form, number: e.target.value })}
+                  onChange={(e) => {
+                    setAutoNumberEnabled(false);
+                    setForm({ ...form, number: e.target.value });
+                  }}
+                  placeholder="J-07 / S-08"
                   className={`${inputClass} font-mono`}
                 />
               </div>
-              <div className="min-w-0 md:col-span-5">
+              <div className="min-w-0 md:col-span-4">
                 <label className="block font-mono text-[10px] text-[#56423d] mb-1">테마</label>
                 <select
                   value={form.theme}
@@ -469,7 +510,7 @@ export function ProjectEditFormModal({
                 </label>
                 <select
                   value={form.creator}
-                  onChange={(e) => setForm({ ...form, creator: e.target.value as CreatorType })}
+                  onChange={(e) => handleCreatorChange(e.target.value as CreatorType)}
                   className={`${inputClass} font-mono`}
                 >
                   <option value="me">me (수석 빌더)</option>

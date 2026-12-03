@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  getSafeExternalUrl,
   PORTFOLIO_BRAND,
   PortfolioProject,
   ProjectScreenshot,
@@ -38,6 +39,8 @@ export function ProjectDetailModal({
   const shots = project.screenshots;
   const safeIdx = Math.min(shotIdx, Math.max(0, shots.length - 1));
   const activeShot = shots[safeIdx] ?? null;
+  const safeLink = getSafeExternalUrl(project.link);
+  const safePendingUrl = getSafeExternalUrl(project.pendingUrl);
 
   const handleShareProject = async () => {
     const shareUrl = buildProjectShareUrl(project.id);
@@ -411,20 +414,20 @@ export function ProjectDetailModal({
                     </dt>
                     <dd className="mt-1 space-y-1">
                       <p className="font-medium text-[#41594c]">{project.status}</p>
-                      {project.link.trim() ? (
+                      {safeLink ? (
                         <div className="space-y-1">
                           <a
-                            href={project.link}
+                            href={safeLink}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-mono text-[#92361e] hover:underline break-all"
                           >
-                            <span>{project.link}</span>
+                            <span>{safeLink}</span>
                             <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                           </a>
-                          {project.pendingUrl && (
+                          {safePendingUrl && (
                             <p className="font-mono text-[11px] text-[#56423d] break-all">
-                              단축 주소: {project.pendingUrl}
+                              단축 주소: {safePendingUrl}
                             </p>
                           )}
                         </div>
@@ -458,9 +461,9 @@ export function ProjectDetailModal({
           </div>
 
           <div className="flex w-full sm:w-auto items-center justify-end gap-2">
-            {project.link.trim() && (
+            {safeLink && (
               <a
-                href={project.link}
+                href={safeLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 sm:flex-initial inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#92361e] px-4 py-2 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] transition-colors whitespace-nowrap"
@@ -473,7 +476,7 @@ export function ProjectDetailModal({
               type="button"
               onClick={onClose}
               className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors shrink-0 ${
-                project.link.trim()
+                safeLink
                   ? 'border border-[#dfd9cb] bg-[#ffffff] text-[#1c1b19] hover:bg-[#ece7e3]'
                   : 'flex-1 sm:flex-initial bg-[#92361e] text-[#fdf8f5] hover:bg-[#b24d33]'
               }`}

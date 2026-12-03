@@ -49,6 +49,14 @@ service cloud.firestore {
         (data[field] is string && data[field].size() <= maxLen);
     }
 
+    function isSafeHttpOrEmpty(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == '' ||
+        (data[field] is string &&
+          data[field].size() <= maxLen &&
+          data[field].matches('^https?://.*'));
+    }
+
     function isStrList(data, field, maxItems) {
       return !(field in data) ||
         (data[field] is list &&
@@ -62,10 +70,16 @@ service cloud.firestore {
           data.screenshots.size() <= 20 &&
           (data.screenshots.size() == 0 ||
             (data.screenshots[0] is map &&
+              data.screenshots[0].keys().hasOnly(['id', 'dataUrl', 'label', 'caption', 'layout']) &&
               data.screenshots[0].id is string &&
+              data.screenshots[0].id.size() >= 1 &&
               data.screenshots[0].id.size() <= 128 &&
               data.screenshots[0].dataUrl is string &&
-              data.screenshots[0].dataUrl.size() <= 700000)));
+              data.screenshots[0].dataUrl.size() <= 700000 &&
+              data.screenshots[0].dataUrl.matches('^(/[^/]|https?://|data:image/(png|jpeg|jpg|webp|gif);base64,).*') &&
+              (!('label' in data.screenshots[0]) || (data.screenshots[0].label is string && data.screenshots[0].label.size() <= 60)) &&
+              (!('caption' in data.screenshots[0]) || (data.screenshots[0].caption is string && data.screenshots[0].caption.size() <= 300)) &&
+              (!('layout' in data.screenshots[0]) || data.screenshots[0].layout in ['card', 'tall-mobile', 'tall-desktop']))));
     }
 
     // Shared field validation for public showcase fields (strictly NO PII or private fields)
@@ -97,8 +111,8 @@ service cloud.firestore {
         isStrList(data, 'highlights', 10) &&
         isStrList(data, 'tags', 12) &&
         isStrList(data, 'tools', 15) &&
-        isOptStr(data, 'link', 500) &&
-        isOptStr(data, 'pendingUrl', 500) &&
+        isSafeHttpOrEmpty(data, 'link', 500) &&
+        isSafeHttpOrEmpty(data, 'pendingUrl', 500) &&
         isOptStr(data, 'linkNote', 200) &&
         isOptStr(data, 'startedAt', 30) &&
         isOptStr(data, 'updatedAt', 30) &&
@@ -165,7 +179,8 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().syncedAt == request.time &&
         (exists(/databases/$(database)/documents/apps/$(appId)) ||
-          existsAfter(/databases/$(database)/documents/apps/$(appId)));
+          existsAfter(/databases/$(database)/documents/apps/$(appId))) &&
+        getAfter(/databases/$(database)/documents/apps/$(appId)).data.isPublished == true;
 
       allow update: if isValidId(appId) &&
         isAdmin() &&
@@ -188,7 +203,8 @@ service cloud.firestore {
           'startedAt', 'updatedAt', 'screenshots', 'ownerUid', 'createdAt', 'syncedAt'
         ]) &&
         (exists(/databases/$(database)/documents/apps/$(appId)) ||
-          existsAfter(/databases/$(database)/documents/apps/$(appId)));
+          existsAfter(/databases/$(database)/documents/apps/$(appId))) &&
+        getAfter(/databases/$(database)/documents/apps/$(appId)).data.isPublished == true;
 
       allow delete: if isValidId(appId) && isAdmin();
     }

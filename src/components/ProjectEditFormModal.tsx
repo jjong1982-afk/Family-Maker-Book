@@ -4,6 +4,7 @@ import {
   BuilderRole,
   CreatorType,
   getNextBuilderNumber,
+  getSafeImageSrc,
   inferCreator,
   ManagedProject,
   ProjectFilterGroup,
@@ -90,11 +91,17 @@ export function ProjectEditFormModal({
   };
 
   const handleAddShotFromUrl = () => {
-    const url = newShotUrl.trim();
-    if (!url) return;
+    const raw = newShotUrl.trim();
+    if (!raw) return;
+    const safeUrl = getSafeImageSrc(raw);
+    if (!safeUrl) {
+      setUploadError('이미지 경로는 /assets/... 또는 https://, http:// 형식만 허용됩니다.');
+      return;
+    }
+    setUploadError(null);
     const shot: ProjectScreenshot = {
       id: `shot-${Date.now()}`,
-      dataUrl: url,
+      dataUrl: safeUrl,
       label: newShotLabel.trim() || `화면 ${form.screenshots.length + 1}`,
       caption: newShotCaption.trim() || `${form.name || '앱'} 화면`,
       layout: newShotLayout,

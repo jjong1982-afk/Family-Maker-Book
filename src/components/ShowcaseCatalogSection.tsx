@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Lock, Search, X } from 'lucide-react';
-import { PORTFOLIO_BRAND, PortfolioProject } from '../data/projects';
+import { getSafeExternalUrl, PORTFOLIO_BRAND, PortfolioProject } from '../data/projects';
 import { FILTER_OPTIONS, FilterOption, getBuilderShortTag } from '../utils/showcaseFilters';
 import { AppMiniLogo } from './AppMiniLogo';
 import { CardVisualBanner } from './CardVisualBanner';
@@ -163,7 +163,8 @@ export function ShowcaseCatalogSection({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 lg:gap-7">
             {filteredProjects.map((project) => {
-              const hasConfirmedLink = Boolean(project.link.trim());
+              const safeLink = getSafeExternalUrl(project.link);
+              const hasConfirmedLink = Boolean(safeLink);
               const builderShortTag = getBuilderShortTag(project.builder);
               const isJuniorMade = builderShortTag === '주니어 빌더';
 
@@ -249,7 +250,7 @@ export function ShowcaseCatalogSection({
                     <div className="flex items-center justify-between gap-2.5 border-t border-[#f0ebe5] pt-3">
                       {hasConfirmedLink ? (
                         <a
-                          href={project.link}
+                          href={safeLink}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#92361e] px-3.5 py-2 text-xs font-semibold text-[#fdf8f5] hover:bg-[#b24d33] active:scale-[0.98] transition-all whitespace-nowrap"

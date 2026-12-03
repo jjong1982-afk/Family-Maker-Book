@@ -19,6 +19,7 @@ export function AdminProjectInspectModal({
   onClose,
 }: AdminProjectInspectModalProps) {
   const deployUrl = getSafeDeployUrl(project.link || project.pendingUrl);
+  const safePublicLink = getSafeDeployUrl(project.link);
 
   return (
     <div
@@ -169,14 +170,14 @@ export function AdminProjectInspectModal({
                 시작/수정: {project.startedAt || '미기재'} / {project.updatedAt || '미기재'}
               </span>
             </div>
-            {project.link && (
+            {safePublicLink && (
               <a
-                href={project.link}
+                href={safePublicLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-mono text-[11px] text-[#92361e] hover:underline break-all"
               >
-                <span>{project.link}</span>
+                <span>{safePublicLink}</span>
                 <ExternalLink className="h-3 w-3 shrink-0" />
               </a>
             )}

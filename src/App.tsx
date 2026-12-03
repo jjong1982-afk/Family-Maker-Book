@@ -110,9 +110,11 @@ export default function App() {
       }
 
       if (user) {
-        unsubPrivate = subscribePrivateApps(user, (appsList) => {
-          setPrivateProjects(appsList);
-        });
+        if (user.emailVerified) {
+          unsubPrivate = subscribePrivateApps(user, (appsList) => {
+            setPrivateProjects(appsList);
+          });
+        }
 
         if (isAdminUser(user) && syncedUidRef.current !== user.uid) {
           syncedUidRef.current = user.uid;

@@ -1122,12 +1122,28 @@ export function sanitizeProjectId(raw: string): string {
   return (cleaned || `app-${Date.now()}`).slice(0, 128);
 }
 
-export function normalizeAssetUrl(rawUrl: string): string {
+export function getSafeExternalUrl(rawUrl?: string): string {
+  if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
-  if (trimmed.startsWith('/assets/aistudio/') && trimmed.endsWith('.png')) {
-    return `${trimmed.slice(0, -4)}.webp`;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+}
+
+export function getSafeImageSrc(rawUrl?: string): string {
+  if (!rawUrl) return '';
+  const trimmed = rawUrl.trim();
+  if (/^\/[^/]/.test(trimmed)) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) return trimmed;
+  return '';
+}
+
+export function normalizeAssetUrl(rawUrl: string): string {
+  const safeUrl = getSafeImageSrc(rawUrl);
+  if (!safeUrl) return '';
+  if (safeUrl.startsWith('/assets/aistudio/') && safeUrl.endsWith('.png')) {
+    return `${safeUrl.slice(0, -4)}.webp`;
   }
-  return trimmed;
+  return safeUrl;
 }
 
 export function normalizeScreenshots(raw: unknown): ProjectScreenshot[] {
@@ -1138,9 +1154,11 @@ export function normalizeScreenshots(raw: unknown): ProjectScreenshot[] {
     if (!item || typeof item !== 'object') continue;
     const obj = item as Partial<ProjectScreenshot>;
     if (typeof obj.dataUrl !== 'string' || !obj.dataUrl.trim()) continue;
+    const normalizedUrl = normalizeAssetUrl(obj.dataUrl).slice(0, 700000);
+    if (!normalizedUrl) continue;
     const shot: ProjectScreenshot = {
       id: sanitizeProjectId(typeof obj.id === 'string' && obj.id ? obj.id : `shot-${idx + 1}`),
-      dataUrl: normalizeAssetUrl(obj.dataUrl).slice(0, 700000),
+      dataUrl: normalizedUrl,
       caption: typeof obj.caption === 'string' ? obj.caption.slice(0, 300) : '',
       layout:
         obj.layout === 'tall-mobile' || obj.layout === 'tall-desktop' || obj.layout === 'card'
@@ -1169,7 +1187,16 @@ export function isPublicDeployLinkPrivate(project: {
 }
 
 export function sanitizePublicProject<T extends PortfolioProject>(project: T): T {
-  if (!isPublicDeployLinkPrivate(project)) return project;
+  const safeLink = getSafeExternalUrl(project.link);
+  const safePending = getSafeExternalUrl(project.pendingUrl);
+  if (!isPublicDeployLinkPrivate(project)) {
+    if (safeLink === project.link && safePending === (project.pendingUrl || '')) return project;
+    return {
+      ...project,
+      link: safeLink,
+      pendingUrl: safePending,
+    };
+  }
   return {
     ...project,
     link: '',
@@ -1187,6 +1214,8 @@ export function toShowcasePayload(
   const cleanId = sanitizeProjectId(project.id);
   const hideLink = isPublicDeployLinkPrivate(project);
   const cleanName = (project.name || '').trim().slice(0, 120) || '이름 없는 앱';
+  const safeLink = hideLink ? '' : getSafeExternalUrl(project.link).slice(0, 500);
+  const safePending = hideLink ? '' : getSafeExternalUrl(project.pendingUrl).slice(0, 500);
   const payload: Record<string, unknown> = {
     id: cleanId,
     number:
@@ -1207,7 +1236,7 @@ export function toShowcasePayload(
     highlights: (project.highlights || []).map((h) => String(h).slice(0, 300)).slice(0, 10),
     tags: (project.tags || []).map((t) => String(t).slice(0, 50)).slice(0, 12),
     tools: (project.tools || []).map((t) => String(t).slice(0, 60)).slice(0, 15),
-    link: hideLink ? '' : (project.link || '').trim().slice(0, 500),
+    link: safeLink,
     linkNote: hideLink
       ? '실사용 중이라 배포 주소는 비공개입니다'
       : (project.linkNote || '').trim().slice(0, 200),
@@ -1218,8 +1247,8 @@ export function toShowcasePayload(
     createdAt: createdAtValue,
     syncedAt: syncedAtValue,
   };
-  if (!hideLink && project.pendingUrl && project.pendingUrl.trim()) {
-    payload.pendingUrl = project.pendingUrl.trim().slice(0, 500);
+  if (safePending) {
+    payload.pendingUrl = safePending;
   }
   return payload;
 }

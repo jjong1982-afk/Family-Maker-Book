@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { ManagedProject, PUBLISH_PLATFORM_PRESETS } from '../data/projects';
+import { getSafeExternalUrl, ManagedProject, PUBLISH_PLATFORM_PRESETS } from '../data/projects';
 
 export type PlatformFilter =
   | '전체'
@@ -13,10 +13,8 @@ export const PLATFORM_FILTERS: PlatformFilter[] = [
 ];
 
 export function getSafeDeployUrl(rawUrl?: string): string | null {
-  if (!rawUrl) return null;
-  const trimmed = rawUrl.trim();
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return null;
+  const safe = getSafeExternalUrl(rawUrl);
+  return safe || null;
 }
 
 export function renderTextWithClickableUrls(text: string) {

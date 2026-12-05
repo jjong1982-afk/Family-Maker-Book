@@ -779,21 +779,45 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           needsAppPatch = true;
         }
       } else if (cleanId === 'flash-edge') {
+        const hasLegacyFlashShots = normalized.screenshots.some(
+          (s) =>
+            s.dataUrl.includes('/assets/aistudio/flash_edge_') &&
+            !s.dataUrl.includes('flash_edge_v2_')
+        );
+        const needsContentV2 =
+          !normalized.summary.includes('리듬에 맞춰 베어내는') ||
+          !normalized.architectureNote.includes('3개 세계') ||
+          hasLegacyFlashShots;
         if (
           normalized.aiStudioAccount !== 'kimhagyeong2@gmail.com' ||
           normalized.builder !== '주니어 빌더 (Junior Builder)' ||
-          normalized.creator !== 'junior'
+          normalized.creator !== 'junior' ||
+          needsContentV2
         ) {
           nextPatched = {
             ...nextPatched,
+            type: defProj.type,
             builder: '주니어 빌더 (Junior Builder)',
             creator: 'junior',
             publishPlatform: normalized.publishPlatform || 'AI Studio',
             aiStudioAccount: normalized.aiStudioAccount || 'kimhagyeong2@gmail.com',
             link: normalized.link || defProj.link,
-            architectureNote: normalized.architectureNote || defProj.architectureNote,
+            linkNote: defProj.linkNote,
+            visualCaption: defProj.visualCaption,
+            summary: defProj.summary,
+            purpose: defProj.purpose,
+            highlights: defProj.highlights,
+            tags: defProj.tags,
+            updatedAt: defProj.updatedAt,
+            architectureNote: defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+            screenshots:
+              hasLegacyFlashShots || normalized.screenshots.length === 0
+                ? defProj.screenshots
+                : normalized.screenshots,
           };
           needsAppPatch = true;
+          needsShowcasePatch = true;
         }
       }
 

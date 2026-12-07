@@ -1049,6 +1049,69 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
     ],
   },
+  {
+    id: 'pos-remote-touch',
+    number: 'S-08',
+    name: 'POS Remote Touch',
+    category: 'REMOTE · POS CONTROL',
+    filterGroup: '웹 앱',
+    builder: '수석 빌더 (Lead Builder)',
+    creator: 'me',
+    type: '모바일 매장 포스·PC 원격 제어 웹 앱',
+    status: '비공개 실사용 중 · AI Studio 퍼블리시',
+    theme: 'edu',
+    publishPlatform: 'AI Studio',
+    aiStudioAccount: 'yoon19980903@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: 'yoon19980903@gmail.com',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '수석 빌더 제작 · yoon19980903@gmail.com 계정으로 AI Studio 퍼블리시 & Firebase 인증 연동 · 비공개 운영 주소: https://remoteviewer.ai.studio/ · Google 로그인 후 허용 이메일(ALLOWED_EMAIL) 1개만 접속 허용, WebSocket 중계 서버 연결 및 가상 카페 포스 데모 모드, 0.0~1.0 정규화 가상 트랙패드·직접 터치 전환, 핀치 줌 뷰어 구현',
+    isPublished: true,
+    visualLabel: 'POS REMOTE TOUCH',
+    visualCaption: '가상 트랙패드 · 핀치 줌 · 관리자 전용 원격 제어',
+    summary:
+      '매장 밖에 있을 때도 별도 프로그램 설치 없이 스마트폰 브라우저만으로 매장 포스기(PC)나 개인 PC 화면을 실시간으로 확인하고, 가상 트랙패드와 핀치 줌으로 마우스 클릭·결제·마감까지 바로 조작할 수 있는 모바일 원격 제어 웹앱입니다.',
+    purpose:
+      '급하게 매장 포스기(PC)를 확인하거나 결제·취소·마감 처리를 해야 할 때, 작은 포스기 버튼도 스마트폰에서 손가락 가림 없이 노트북 터치패드처럼 정밀하게 조작하고 허용된 관리자 계정만 안전하게 접속할 수 있도록 수석 빌더가 만들었습니다.',
+    highlights: [
+      '모바일 맞춤 가상 트랙패드: 감도 조절과 짧은 터치(좌클릭)·길게 누르기(우클릭)·두 손가락 스크롤, 정규화 트랙패드/직접 터치 모드 전환 지원',
+      '원본 비율 & 핀치 줌 뷰어: 1280×720 등 포스기 해상도 비율을 유지한 채 두 손가락 핀치 줌으로 원하는 결제·메뉴 버튼만 확대해 정밀 조작',
+      '철저한 관리자 전용 접근 제한: Firebase Google 로그인 후 사전 허용된 이메일(ALLOWED_EMAIL) 1개만 허용하며 미등록 계정 및 만료 세션을 즉시 차단',
+      '간편한 연결 & 데모 모드: WebSocket 중계 서버 주소 입력으로 즉시 PC 연동 가능하며, 연결 전에도 가상 카페 포스 화면으로 전체 기능 체험 가능',
+    ],
+    tags: ['원격제어', '매장포스기', '가상트랙패드', '핀치줌', 'Firebase'],
+    tools: ['AI Studio', 'Gemini', 'Firebase'],
+    link: 'https://remoteviewer.ai.studio/',
+    linkNote: '실사용 중이라 배포 주소는 비공개입니다',
+    startedAt: '2026.12.08',
+    updatedAt: '',
+    safetyOrCheckNote:
+      '전시관 공개 · 배포 주소만 비공개 운영 (/apps 전용 열람) · yoon19980903@gmail.com AI Studio · Firebase 비공개 격리',
+    screenshots: [
+      {
+        id: 'pos-remote-viewer',
+        dataUrl: '/assets/aistudio/pos_remote_viewer.webp',
+        label: '원격 포스 · 트랙패드',
+        caption:
+          '실시간 포스 원격 제어 화면 — 1280×720 카페 포스 뷰어(핀치 줌)와 하단 가상 트랙패드·좌/우클릭·감도 조절',
+        layout: 'card',
+      },
+      {
+        id: 'pos-remote-login',
+        dataUrl: '/assets/aistudio/pos_remote_login.webp',
+        label: '보안 로그인 · 데모',
+        caption:
+          '관리자 보안 진입 화면 — ALLOWED_EMAIL Google 로그인 검증 및 PC 연결 전 데모·미등록 계정·세션 만료 테스트',
+        layout: 'card',
+      },
+    ],
+  },
 ];
 
 export function inferCreator(builder: string, explicitCreator?: string): CreatorType {
@@ -1175,6 +1238,7 @@ export function isPublicDeployLinkPrivate(project: {
   const cleanId = sanitizeProjectId(project.id);
   return (
     cleanId === 'sol-daye-study' ||
+    cleanId === 'pos-remote-touch' ||
     Boolean(project.linkNote && project.linkNote.includes('배포 주소는 비공개')) ||
     Boolean(project.safetyOrCheckNote && project.safetyOrCheckNote.includes('배포 주소만'))
   );
@@ -1254,8 +1318,12 @@ export function toPrivateAppPayload(
   syncedAtValue: unknown
 ): Record<string, unknown> {
   const base = toShowcasePayload(project, ownerUid, createdAtValue, syncedAtValue);
-  return {
+  const privateLink = getSafeExternalUrl(project.link).slice(0, 500);
+  const privatePending = getSafeExternalUrl(project.pendingUrl).slice(0, 500);
+  const payload: Record<string, unknown> = {
     ...base,
+    link: privateLink,
+    linkNote: (project.linkNote || '').trim().slice(0, 200),
     publishPlatform: (project.publishPlatform || '').trim().slice(0, 80),
     aiStudioAccount: (project.aiStudioAccount || '').trim().slice(0, 120),
     githubAccount: (project.githubAccount || '').trim().slice(0, 120),
@@ -1270,4 +1338,8 @@ export function toPrivateAppPayload(
     safetyOrCheckNote: (project.safetyOrCheckNote || '').trim().slice(0, 500),
     isPublished: project.isPublished !== false,
   };
+  if (privatePending) {
+    payload.pendingUrl = privatePending;
+  }
+  return payload;
 }

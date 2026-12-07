@@ -362,6 +362,49 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'pos-remote-touch':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="posBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#2563eb" />
+                <stop offset="100%" stopColor="#1447e6" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#posBg)" />
+            <rect
+              x="8.5"
+              y="10.5"
+              width="17.5"
+              height="13.5"
+              rx="2.4"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="2.1"
+            />
+            <path
+              d="M14.5 27.5h5.5M17.2 24v3.5"
+              stroke="#dbeafe"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <rect
+              x="22.5"
+              y="16.5"
+              width="9.5"
+              height="14.5"
+              rx="2.3"
+              fill="#1447e6"
+              stroke="#ffffff"
+              strokeWidth="2"
+            />
+            <circle cx="27.25" cy="27.6" r="1.15" fill="#93c5fd" />
+            <circle cx="30" cy="10.5" r="2.2" fill="#34d399" />
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

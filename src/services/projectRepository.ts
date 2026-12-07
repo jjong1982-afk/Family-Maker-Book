@@ -533,7 +533,8 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
       cleanId === 'family-maker-book' ||
       cleanId === 'jinan-fresh' ||
       cleanId === 'filter-note' ||
-      cleanId === 'flash-edge'
+      cleanId === 'flash-edge' ||
+      cleanId === 'pos-remote-touch'
     ) {
       const normalized = normalizeManagedProject(existingRaw, cleanId);
       const rawShots = normalizeScreenshots(existingRaw.screenshots);
@@ -815,6 +816,33 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
               hasLegacyFlashShots || normalized.screenshots.length === 0
                 ? defProj.screenshots
                 : normalized.screenshots,
+          };
+          needsAppPatch = true;
+          needsShowcasePatch = true;
+        }
+      } else if (cleanId === 'pos-remote-touch') {
+        const showcaseStillHasLink = Boolean(
+          existingShowcaseDoc &&
+            typeof existingShowcaseDoc.link === 'string' &&
+            existingShowcaseDoc.link.trim().length > 0
+        );
+        if (
+          !normalized.link ||
+          normalized.aiStudioAccount !== 'yoon19980903@gmail.com' ||
+          normalized.firebaseAccount !== 'yoon19980903@gmail.com' ||
+          normalized.publishPlatform !== 'AI Studio' ||
+          normalized.linkNote !== defProj.linkNote ||
+          showcaseStillHasLink
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            publishPlatform: normalized.publishPlatform || 'AI Studio',
+            aiStudioAccount: normalized.aiStudioAccount || 'yoon19980903@gmail.com',
+            firebaseAccount: normalized.firebaseAccount || 'yoon19980903@gmail.com',
+            architectureNote: normalized.architectureNote || defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
           };
           needsAppPatch = true;
           needsShowcasePatch = true;

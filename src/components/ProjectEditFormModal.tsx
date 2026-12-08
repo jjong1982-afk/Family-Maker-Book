@@ -6,6 +6,7 @@ import {
   getNextBuilderNumber,
   getSafeImageSrc,
   inferCreator,
+  isPublicDeployLinkPrivate,
   ManagedProject,
   ProjectFilterGroup,
   ProjectScreenshot,
@@ -562,7 +563,9 @@ export function ProjectEditFormModal({
               </div>
               <div className="min-w-0">
                 <label className="block font-mono text-[10px] text-[#56423d] mb-1">
-                  공개 라이브 URL
+                  {isPublicDeployLinkPrivate(form)
+                    ? '배포 URL (/apps 콘솔 전용 · 전시관 비공개)'
+                    : '공개 라이브 URL'}
                 </label>
                 <input
                   type="url"

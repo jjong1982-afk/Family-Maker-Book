@@ -3,7 +3,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentReference,
+  DocumentSnapshot,
   getDoc,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -426,7 +429,8 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
                 localProj.aiStudioAccount || localProj.googleAccount || 'paris11741@gmail.com',
               googleAccount:
                 localProj.googleAccount === 'paris11741@gmail.com' ? '' : localProj.googleAccount,
-              isPublished: false,
+              isPublished: true,
+              linkNote: defMatch?.linkNote || '실사용 중이라 배포 주소는 비공개입니다',
               safetyOrCheckNote: defMatch?.safetyOrCheckNote || localProj.safetyOrCheckNote,
               screenshots:
                 localProj.screenshots.length > 0
@@ -639,13 +643,20 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
           needsAppPatch = true;
         }
       } else if (cleanId === 'price-tracker') {
+        const showcaseStillHasLink = Boolean(
+          existingShowcaseDoc &&
+            typeof existingShowcaseDoc.link === 'string' &&
+            existingShowcaseDoc.link.trim().length > 0
+        );
         if (
           !normalized.link ||
           normalized.publishPlatform !== 'AI Studio' ||
           !normalized.aiStudioAccount ||
           normalized.googleAccount === 'paris11741@gmail.com' ||
-          (normalized.isPublished !== false &&
-            !normalized.safetyOrCheckNote.includes('관리자 전용 비공개'))
+          normalized.isPublished !== true ||
+          normalized.linkNote !== defProj.linkNote ||
+          !normalized.safetyOrCheckNote.includes('배포 주소만 비공개') ||
+          showcaseStillHasLink
         ) {
           nextPatched = {
             ...nextPatched,
@@ -656,15 +667,14 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
             aiStudioAccount: normalized.aiStudioAccount || 'paris11741@gmail.com',
             googleAccount:
               normalized.googleAccount === 'paris11741@gmail.com' ? '' : normalized.googleAccount,
-            architectureNote: normalized.architectureNote.includes('paris11741@gmail.com')
+            architectureNote: normalized.architectureNote.includes('dayemall.ai.studio')
               ? normalized.architectureNote
               : defProj.architectureNote,
             safetyOrCheckNote: defProj.safetyOrCheckNote,
-            isPublished: normalized.safetyOrCheckNote.includes('관리자 전용 비공개')
-              ? normalized.isPublished
-              : false,
+            isPublished: true,
           };
           needsAppPatch = true;
+          needsShowcasePatch = true;
         }
       } else if (cleanId === 'k-pyramid') {
         if (
@@ -939,6 +949,14 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
   return { recoveredFromLocal, seededDefaults, patchedMetadata, errors };
 }
 
+async function getDocPreferServer(ref: DocumentReference): Promise<DocumentSnapshot> {
+  try {
+    return await getDocFromServer(ref);
+  } catch {
+    return getDoc(ref);
+  }
+}
+
 export async function saveManagedProject(
   project: ManagedProject,
   user: User,
@@ -948,7 +966,10 @@ export async function saveManagedProject(
   const appRef = doc(db, 'apps', cleanId);
   const showcaseRef = doc(db, 'showcase', cleanId);
 
-  const [appSnap, showcaseSnap] = await Promise.all([getDoc(appRef), getDoc(showcaseRef)]);
+  const [appSnap, showcaseSnap] = await Promise.all([
+    getDocPreferServer(appRef),
+    getDocPreferServer(showcaseRef),
+  ]);
   const existingAppDoc = appSnap.exists()
     ? (appSnap.data() as Record<string, unknown>)
     : undefined;

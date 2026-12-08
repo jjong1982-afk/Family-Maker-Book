@@ -471,8 +471,8 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     vercelProject: '',
     firebaseProjectId: '',
     architectureNote:
-      'paris11741@gmail.com 계정으로 AI Studio에서 퍼블리쉬 · 다담몰 직배송·쇼핑몰 3사 실결제 단가 및 120일 최저가 비교 트래커',
-    isPublished: false,
+      'paris11741@gmail.com 계정으로 AI Studio에서 퍼블리쉬 · 비공개 운영 주소: https://dayemall.ai.studio/ · 다담몰 직배송·쇼핑몰 3사 실결제 단가 및 120일 최저가 비교 트래커',
+    isPublished: true,
     visualLabel: 'UNIT PRICE TRACKER',
     visualCaption: '채널별 단가 · 전단지 기록',
     summary:
@@ -487,11 +487,11 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
     tags: ['장보기 도우미', '단가 비교', '직배송 트래커'],
     tools: ['AI Studio', 'GPT', '안티그래비티(Antigravity)'],
     link: 'https://dayemall.ai.studio/',
-    linkNote: '관리자 모드 전용 · 비공개 운영 중',
+    linkNote: '실사용 중이라 배포 주소는 비공개입니다',
     startedAt: '2026.10.28',
     updatedAt: '',
     safetyOrCheckNote:
-      '관리자 전용 비공개(/apps 전용) · 공개 전시관 노출 제외 (배포 주소는 관리 콘솔에서만 열람)',
+      '전시관 공개 · 배포 주소만 비공개 운영 (/apps 전용 열람) · paris11741 AI Studio 비공개 격리',
     screenshots: [
       {
         id: 'price-tracker-beverage',
@@ -1254,15 +1254,22 @@ export function sanitizeProjectId(raw: string): string {
 export function getSafeExternalUrl(rawUrl?: string): string {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  return trimmed.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase());
 }
 
 export function getSafeImageSrc(rawUrl?: string): string {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
   if (/^\/[^/]/.test(trimmed)) return trimmed;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase());
+  }
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed.replace(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i, (prefix) =>
+      prefix.toLowerCase()
+    );
+  }
   return '';
 }
 
@@ -1310,6 +1317,7 @@ export function isPublicDeployLinkPrivate(project: {
   const cleanId = sanitizeProjectId(project.id);
   return (
     cleanId === 'sol-daye-study' ||
+    cleanId === 'price-tracker' ||
     cleanId === 'pos-remote-touch' ||
     cleanId === 'quota-relay' ||
     Boolean(project.linkNote && project.linkNote.includes('배포 주소는 비공개')) ||

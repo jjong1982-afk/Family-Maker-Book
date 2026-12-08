@@ -534,7 +534,8 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
       cleanId === 'jinan-fresh' ||
       cleanId === 'filter-note' ||
       cleanId === 'flash-edge' ||
-      cleanId === 'pos-remote-touch'
+      cleanId === 'pos-remote-touch' ||
+      cleanId === 'quota-relay'
     ) {
       const normalized = normalizeManagedProject(existingRaw, cleanId);
       const rawShots = normalizeScreenshots(existingRaw.screenshots);
@@ -841,6 +842,33 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
             publishPlatform: normalized.publishPlatform || 'AI Studio',
             aiStudioAccount: normalized.aiStudioAccount || 'yoon19980903@gmail.com',
             firebaseAccount: normalized.firebaseAccount || 'yoon19980903@gmail.com',
+            architectureNote: normalized.architectureNote || defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+          };
+          needsAppPatch = true;
+          needsShowcasePatch = true;
+        }
+      } else if (cleanId === 'quota-relay') {
+        const showcaseStillHasLink = Boolean(
+          existingShowcaseDoc &&
+            typeof existingShowcaseDoc.link === 'string' &&
+            existingShowcaseDoc.link.trim().length > 0
+        );
+        if (
+          !normalized.link ||
+          normalized.aiStudioAccount !== 'parksuna278@gmail.com' ||
+          normalized.firebaseAccount !== 'parksuna278@gmail.com' ||
+          normalized.publishPlatform !== 'AI Studio' ||
+          normalized.linkNote !== defProj.linkNote ||
+          showcaseStillHasLink
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            publishPlatform: normalized.publishPlatform || 'AI Studio',
+            aiStudioAccount: normalized.aiStudioAccount || 'parksuna278@gmail.com',
+            firebaseAccount: normalized.firebaseAccount || 'parksuna278@gmail.com',
             architectureNote: normalized.architectureNote || defProj.architectureNote,
             safetyOrCheckNote: defProj.safetyOrCheckNote,
           };

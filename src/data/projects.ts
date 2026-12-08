@@ -1112,6 +1112,78 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
     ],
   },
+  {
+    id: 'quota-relay',
+    number: 'S-09',
+    name: 'QuotaRelay (팀 공용 AI 계정 관리)',
+    category: 'TEAM OPS · QUOTA RELAY',
+    filterGroup: '웹 앱',
+    builder: '수석 빌더 (Lead Builder)',
+    creator: 'me',
+    type: '팀 공용 AI 코딩 계정 실시간 협업 대시보드',
+    status: '비공개 실사용 중 · AI Studio 퍼블리시',
+    theme: 'zami',
+    publishPlatform: 'AI Studio',
+    aiStudioAccount: 'parksuna278@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: 'parksuna278@gmail.com',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '수석 디자이너(수석 빌더) 제작 · parksuna278@gmail.com 계정으로 AI Studio 퍼블리시 & Firebase 연동 · 비공개 운영 주소: https://quotarelay.ai.studio/ · Google Antigravity(7일 롤링) · OpenAI Codex(30일 롤링) 75개 공용 계정 실시간 현황·초기화 카운트다운·2FA 인증폰 담당자 관리 · Firestore /workspaces/{wsId}/accounts/{accId} 기반 멤버 전용 보안 규칙 및 onSnapshot 실시간 동기화',
+    isPublished: true,
+    visualLabel: 'QUOTA RELAY',
+    visualCaption: 'Antigravity · Codex 75계정 · 2FA 담당자 실시간 동기화',
+    summary:
+      '팀 공용 AI 코딩 계정(Antigravity · Codex)의 남은 토큰, 초기화 타이머, 2단계 인증 휴대폰 담당자를 한눈에 보고 겹치지 않게 돌려쓰는 실시간 협업 대시보드입니다.',
+    purpose:
+      '팀에서 공용으로 사용하는 Google Antigravity(7일 초기화)와 OpenAI Codex(30일 초기화) 75개 계정의 사용 가능 여부, 초기화 대기 카운트다운, 2단계 인증 핸드폰 담당자를 한 화면에 모아 충돌 없이 효율적으로 공유하기 위해 수석 디자이너(수석 빌더)가 제작했습니다.',
+    highlights: [
+      '한눈에 현황 파악: 75개 공용 계정별로 현재 사용 가능 · 누가 사용 중 · 초기화 대기(실시간 카운트다운) 상태를 바로 확인',
+      '2단계 인증(2FA) 번호 확인: 각 계정에 연결된 010 인증 핸드폰 번호, 복구 이메일, 특이사항 메모를 표시하고 클릭 한 번으로 복사',
+      '스마트 계정 추천: 인증이 완료된 사용 가능 계정과 한 서비스만 쓴 계정의 다른 서비스를 교차 우선 추천해 재사용 효율 극대화',
+      '원클릭 점유 · 반납 & 시간 보정: 사용할 때 [시작]으로 이름을 남기고 완료 시 [반납] 또는 [소진]으로 7일·30일 초기화 타이머 가동(남은 시간 수동 보정 지원)',
+      '실시간 팀 동기화 & 보안: Firebase Firestore onSnapshot 기반 브라우저 간 오차 없는 카운트다운 동기화 및 허용된 워크스페이스 멤버 접근 제한',
+    ],
+    tags: ['AI계정관리', '팀협업대시보드', '초기화타이머', '실시간동기화', 'Firebase'],
+    tools: ['AI Studio', 'Gemini', 'Firebase'],
+    link: 'https://quotarelay.ai.studio/',
+    linkNote: '실사용 중이라 배포 주소는 비공개입니다',
+    startedAt: '2026.12.09',
+    updatedAt: '',
+    safetyOrCheckNote:
+      '전시관 공개 · 배포 주소만 비공개 운영 (/apps 전용 열람) · 스샷 내 이메일·연락처 개인정보 블러 처리 · parksuna278 AI Studio · Firebase 비공개 격리',
+    screenshots: [
+      {
+        id: 'quota-relay-dashboard',
+        dataUrl: '/assets/aistudio/quota_relay_dashboard.webp',
+        label: '대시보드 · 75개 현황',
+        caption:
+          'QuotaRelay 메인 대시보드 — 75개 공용 계정별 사용 가능·대기 상태, 스마트 교차 추천 및 7일/30일 타이머 원클릭 제어 (개인정보 블러 처리)',
+        layout: 'card',
+      },
+      {
+        id: 'quota-relay-timeline',
+        dataUrl: '/assets/aistudio/quota_relay_timeline.webp',
+        label: '초기화 타임라인',
+        caption:
+          '토큰 초기화 임박 타임라인 — 7일·30일 롤링 윈도우 타이머가 가동 중인 계정을 초기화 빠른 순으로 정렬 및 잔여 시간 실시간 추적',
+        layout: 'card',
+      },
+      {
+        id: 'quota-relay-sync',
+        dataUrl: '/assets/aistudio/quota_relay_sync.webp',
+        label: 'Firebase 팀 동기화',
+        caption:
+          '팀 동기화 설정 — 로컬 데모 모드와 Firebase 실시간 팀 동기화 전환, 워크스페이스 멤버 전용 보안 규칙 및 롤링 윈도우 안내',
+        layout: 'card',
+      },
+    ],
+  },
 ];
 
 export function inferCreator(builder: string, explicitCreator?: string): CreatorType {
@@ -1239,6 +1311,7 @@ export function isPublicDeployLinkPrivate(project: {
   return (
     cleanId === 'sol-daye-study' ||
     cleanId === 'pos-remote-touch' ||
+    cleanId === 'quota-relay' ||
     Boolean(project.linkNote && project.linkNote.includes('배포 주소는 비공개')) ||
     Boolean(project.safetyOrCheckNote && project.safetyOrCheckNote.includes('배포 주소만'))
   );

@@ -405,6 +405,41 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'quota-relay':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="qrBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#0f172a" />
+                <stop offset="100%" stopColor="#1e3a8a" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#qrBg)" />
+            <circle
+              cx="20"
+              cy="20"
+              r="11.5"
+              fill="none"
+              stroke="#3b82f6"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="44 18"
+            />
+            <path
+              d="M25.5 9.2L29.2 12.2L24.8 14.5"
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <rect x="13" y="16" width="5.5" height="9" rx="1.6" fill="#10b981" />
+            <rect x="21.5" y="14" width="5.5" height="11" rx="1.6" fill="#60a5fa" />
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

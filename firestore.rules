@@ -25,7 +25,10 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isVerified() && request.auth.token.email == 'jjong1982@gmail.com';
+      return isVerified() &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'jjong1982@gmail.com';
     }
 
     function isAdmin() {
@@ -76,7 +79,10 @@ service cloud.firestore {
               data.screenshots[0].id.size() <= 128 &&
               data.screenshots[0].dataUrl is string &&
               data.screenshots[0].dataUrl.size() <= 700000 &&
-              data.screenshots[0].dataUrl.matches('^(/[^/]|https?://|data:image/(png|jpeg|jpg|webp|gif);base64,).*') &&
+              ((data.screenshots[0].dataUrl.matches('^/.*') &&
+                !data.screenshots[0].dataUrl.matches('^//.*')) ||
+                data.screenshots[0].dataUrl.matches('^https?://.*') ||
+                data.screenshots[0].dataUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,.*')) &&
               (!('label' in data.screenshots[0]) || (data.screenshots[0].label is string && data.screenshots[0].label.size() <= 60)) &&
               (!('caption' in data.screenshots[0]) || (data.screenshots[0].caption is string && data.screenshots[0].caption.size() <= 300)) &&
               (!('layout' in data.screenshots[0]) || data.screenshots[0].layout in ['card', 'tall-mobile', 'tall-desktop']))));

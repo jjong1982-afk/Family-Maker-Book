@@ -60,6 +60,7 @@ export default function App() {
   const [syncReport, setSyncReport] = useState<SyncReport | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const syncedUidRef = useRef<string | null>(null);
+  const syncInFlightRef = useRef(false);
 
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('주니어 빌더');
   const [searchQuery, setSearchQuery] = useState('');
@@ -77,19 +78,26 @@ export default function App() {
   const [copiedShare, setCopiedShare] = useState(false);
 
   const runSafeSync = useCallback(async (user: User) => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     setIsSyncing(true);
     setSyncError(null);
     try {
       const report = await syncAndRecoverAppsOnLogin(user);
       setSyncReport(report);
-      if (report.errors.length > 0) {
+      if (report.errors.length === 1) {
         setSyncError(`일부 앱 동기화 중 오류가 발생했습니다: ${report.errors[0]}`);
+      } else if (report.errors.length > 1) {
+        setSyncError(
+          `총 ${report.errors.length}건의 앱 동기화 오류가 발생했습니다 (첫 오류: ${report.errors[0]})`
+        );
       }
     } catch (err) {
       setSyncError(
         err instanceof Error ? err.message : 'Firestore 동기화 중 오류가 발생했습니다.'
       );
     } finally {
+      syncInFlightRef.current = false;
       setIsSyncing(false);
     }
   }, []);
@@ -188,12 +196,13 @@ export default function App() {
     setAuthError(null);
     if (currentUser) {
       setConsoleOpen(true);
-      if (isAdminUser(currentUser)) {
-        const existingIds = new Set(privateProjects.map((p) => p.id));
-        const hasMissingDefault = INITIAL_PROJECTS.some((p) => !existingIds.has(p.id));
-        if (hasMissingDefault && !isSyncing) {
-          void runSafeSync(currentUser);
-        }
+      if (
+        isAdminUser(currentUser) &&
+        syncedUidRef.current !== currentUser.uid &&
+        !syncInFlightRef.current
+      ) {
+        syncedUidRef.current = currentUser.uid;
+        void runSafeSync(currentUser);
       }
       return;
     }
@@ -220,7 +229,7 @@ export default function App() {
     } finally {
       setAuthBusy(false);
     }
-  }, [currentUser, privateProjects, isSyncing, runSafeSync]);
+  }, [currentUser, runSafeSync]);
 
   const handleSwitchAccount = useCallback(async () => {
     setAuthError(null);
@@ -578,6 +587,7 @@ export default function App() {
             syncError={syncError}
             isSyncing={isSyncing}
             onManualSync={handleManualSync}
+            onClearSyncError={() => setSyncError(null)}
             onSignOut={handleSignOut}
             onSwitchAccount={handleSwitchAccount}
             onClose={() => setConsoleOpen(false)}

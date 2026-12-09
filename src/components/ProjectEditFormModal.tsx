@@ -15,6 +15,7 @@ import {
   sanitizeProjectId,
   TOOL_PRESETS,
 } from '../data/projects';
+import { parseFirestoreErrorInfo } from '../lib/firebase';
 import { compressImageToDataUrl } from '../utils/adminHelpers';
 
 interface ProjectEditFormModalProps {
@@ -185,11 +186,28 @@ export function ProjectEditFormModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6 text-xs min-w-0">
-          {error && (
-            <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] p-3 text-[#92361e]">
-              {error}
-            </div>
-          )}
+          {error && (() => {
+            const parsed = parseFirestoreErrorInfo(error);
+            if (!parsed) {
+              return (
+                <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] p-3 text-[#92361e]">
+                  {error}
+                </div>
+              );
+            }
+            return (
+              <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] p-3 text-[#92361e] space-y-1">
+                <p className="font-bold">
+                  저장 권한 오류 ({parsed.operationType} · {parsed.path || 'apps'})
+                </p>
+                <p className="text-[11px] text-[#56423d] break-words">{parsed.error}</p>
+                <p className="font-mono text-[10px] text-[#8a726c]">
+                  계정: {parsed.authInfo.email || '미로그인'} · 인증:{' '}
+                  {parsed.authInfo.emailVerified ? '완료' : '미인증'}
+                </p>
+              </div>
+            );
+          })()}
 
           {/* Private Management Section (/apps only) */}
           <section className="rounded-sm border border-[#d6c9c2] bg-[#f8f3ef] p-3.5 sm:p-4 space-y-4">

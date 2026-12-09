@@ -3,13 +3,17 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentData,
   DocumentReference,
   DocumentSnapshot,
   getDoc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   onSnapshot,
   query,
+  Query,
+  QuerySnapshot,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -33,11 +37,23 @@ import {
   toPrivateAppPayload,
   toShowcasePayload,
 } from '../data/projects';
-import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  ADMIN_EMAIL,
+  CLIENT_BUILD_TAG,
+  db,
+  detectHostingEnvironment,
+  extractFirestoreErrorCode,
+  FIREBASE_PROJECT_ID,
+  FIRESTORE_DATABASE_ID,
+  handleFirestoreError,
+  OperationType,
+} from '../lib/firebase';
 
 export function isAdminUser(user: User | null): boolean {
-  if (!user) return false;
-  return Boolean(user.emailVerified && user.email === ADMIN_EMAIL);
+  if (!user || !user.email) return false;
+  return Boolean(
+    user.emailVerified && user.email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
 }
 
 function normalizeFilterGroup(raw: unknown): ProjectFilterGroup {
@@ -275,11 +291,60 @@ export function subscribePrivateApps(
   );
 }
 
+export type SyncStage = 'local' | 'seed' | 'patch' | 'showcase' | 'list';
+
+export interface SyncErrorDetail {
+  appId: string;
+  stage: SyncStage;
+  label: string;
+  path: string;
+  operationType: OperationType;
+  errorCode: string;
+  rawMessage: string;
+  probableCause: string;
+  serverDocExists: boolean | null;
+}
+
+export interface SyncEnvironmentSnapshot {
+  email: string | null;
+  uid: string | null;
+  emailVerified: boolean;
+  isAdmin: boolean;
+  origin: string;
+  hostname: string;
+  environmentLabel: string;
+  isPotentiallyStaleHost: boolean;
+  projectId: string;
+  databaseId: string;
+  clientBuildTag: string;
+  checkedAt: string;
+}
+
 export interface SyncReport {
   recoveredFromLocal: number;
   seededDefaults: number;
   patchedMetadata: number;
   errors: string[];
+  errorDetails: SyncErrorDetail[];
+  environment: SyncEnvironmentSnapshot;
+}
+
+export function buildSyncEnvironmentSnapshot(user: User | null): SyncEnvironmentSnapshot {
+  const hosting = detectHostingEnvironment();
+  return {
+    email: user?.email ?? null,
+    uid: user?.uid ?? null,
+    emailVerified: Boolean(user?.emailVerified),
+    isAdmin: isAdminUser(user),
+    origin: hosting.origin,
+    hostname: hosting.hostname,
+    environmentLabel: hosting.environmentLabel,
+    isPotentiallyStaleHost: hosting.isPotentiallyStaleHost,
+    projectId: FIREBASE_PROJECT_ID,
+    databaseId: FIRESTORE_DATABASE_ID,
+    clientBuildTag: CLIENT_BUILD_TAG,
+    checkedAt: new Date().toISOString(),
+  };
 }
 
 function isFirestoreTimestamp(val: unknown): val is Timestamp {
@@ -308,9 +373,20 @@ function resolveDocMeta(
 
 interface DualWritePlan {
   cleanId: string;
+  sourceProject?: ManagedProject;
   privatePayload?: Record<string, unknown>;
   showcaseAction: 'set' | 'delete' | 'none';
   showcasePayload?: Record<string, unknown>;
+}
+
+async function getDocsPreferServer(
+  refOrQuery: Query<DocumentData>
+): Promise<QuerySnapshot<DocumentData>> {
+  try {
+    return await getDocsFromServer(refOrQuery);
+  } catch {
+    return getDocs(refOrQuery);
+  }
 }
 
 async function commitDualWrite(plan: DualWritePlan): Promise<void> {
@@ -362,25 +438,110 @@ async function commitDualWrite(plan: DualWritePlan): Promise<void> {
   }
 }
 
+function diagnoseSyncFailure(params: {
+  cleanId: string;
+  failedPath: string;
+  rawMessage: string;
+  errorCode: string;
+  user: User;
+  env: SyncEnvironmentSnapshot;
+  serverAppExists: boolean | null;
+  serverAppData?: Record<string, unknown>;
+  serverShowcaseExists: boolean | null;
+}): string {
+  const {
+    cleanId,
+    failedPath,
+    rawMessage,
+    errorCode,
+    user,
+    env,
+    serverAppExists,
+    serverAppData,
+    serverShowcaseExists,
+  } = params;
+
+  if (errorCode === 'unavailable' || rawMessage.toLowerCase().includes('offline')) {
+    return '네트워크 연결이 불안정하거나 Firestore 서버에 닿지 못했습니다. 연결 확인 후 다시 동기화를 눌러 주세요.';
+  }
+
+  if (!user.emailVerified) {
+    return 'Google 계정의 이메일 인증(emailVerified)이 확인되지 않아 Firestore 보안 규칙에서 차단되었습니다.';
+  }
+
+  if (!isAdminUser(user)) {
+    return `현재 로그인 계정(${user.email || '알 수 없음'})이 최고 관리자(${ADMIN_EMAIL})가 아니어서 쓰기 권한이 거부되었습니다.`;
+  }
+
+  if (failedPath.startsWith('apps/') && serverAppExists && serverAppData) {
+    const existingOwner =
+      typeof serverAppData.ownerUid === 'string' ? serverAppData.ownerUid.trim() : '';
+    if (existingOwner && existingOwner !== user.uid) {
+      return `서버의 /apps/${cleanId} 문서 ownerUid(${existingOwner})가 현재 로그인 UID(${user.uid})와 달라 업데이트가 거부되었습니다.`;
+    }
+    return `서버에 /apps/${cleanId} 문서가 이미 존재하며 createdAt 또는 허용 필드 스키마 불일치로 업데이트 규칙에서 거부되었습니다.`;
+  }
+
+  if (failedPath.startsWith('showcase/') && serverShowcaseExists && serverAppExists === false) {
+    return `/apps/${cleanId} 문서가 서버에 없어 /showcase/${cleanId} 원자적 연계 규칙(exists)에 의해 거부되었습니다.`;
+  }
+
+  if (env.isPotentiallyStaleHost) {
+    return `현재 구버전 배포 URL(${env.hostname})에서 이전 클라이언트가 실행 중일 수 있습니다. AI Studio 개발 미리보기에서 열거나 최신 버전을 다시 Publish·배포한 뒤 시도해 주세요.`;
+  }
+
+  return `Firestore 보안 규칙이 ${failedPath} 쓰기 요청을 거부했습니다. 로그인 계정(${ADMIN_EMAIL}), 최신 규칙 배포, 그리고 필드 스키마를 확인해 주세요.`;
+}
+
+let inFlightSyncPromise: Promise<SyncReport> | null = null;
+let inFlightSyncUid: string | null = null;
+
 /**
  * Safely merges localStorage('family_maker_book_projects_v2') and INITIAL_PROJECTS into Firestore
  * using an atomic writeBatch without EVER deleting or overwriting existing Junior Builder apps or screenshots.
+ * Deduplicates concurrent invocations per user UID so parallel calls never race on create vs update.
  */
 export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport> {
+  if (inFlightSyncPromise && inFlightSyncUid === user.uid) {
+    return inFlightSyncPromise;
+  }
+
+  const runPromise = runSyncAndRecoverAppsInternal(user).finally(() => {
+    if (inFlightSyncUid === user.uid) {
+      inFlightSyncPromise = null;
+      inFlightSyncUid = null;
+    }
+  });
+
+  inFlightSyncUid = user.uid;
+  inFlightSyncPromise = runPromise;
+  return runPromise;
+}
+
+async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
+  const env = buildSyncEnvironmentSnapshot(user);
+
   if (!isAdminUser(user)) {
-    return { recoveredFromLocal: 0, seededDefaults: 0, patchedMetadata: 0, errors: [] };
+    return {
+      recoveredFromLocal: 0,
+      seededDefaults: 0,
+      patchedMetadata: 0,
+      errors: [],
+      errorDetails: [],
+      environment: env,
+    };
   }
 
   let existingAppsSnap;
   try {
-    existingAppsSnap = await getDocs(collection(db, 'apps'));
+    existingAppsSnap = await getDocsPreferServer(collection(db, 'apps'));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'apps');
   }
 
   let existingShowcaseSnap;
   try {
-    existingShowcaseSnap = await getDocs(collection(db, 'showcase'));
+    existingShowcaseSnap = await getDocsPreferServer(collection(db, 'showcase'));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'showcase');
   }
@@ -401,16 +562,114 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
   let seededDefaults = 0;
   let patchedMetadata = 0;
   const errors: string[] = [];
+  const errorDetails: SyncErrorDetail[] = [];
 
-  // Helper to commit a single project across /apps and /showcase (atomic batch with sequential fallback)
-  const commitProjectPlan = async (label: string, plan: DualWritePlan): Promise<boolean> => {
+  // Helper to commit a single project across /apps and /showcase with server-doc reconciliation retry
+  const commitProjectPlan = async (
+    stage: SyncStage,
+    label: string,
+    plan: DualWritePlan
+  ): Promise<boolean> => {
     try {
       await commitDualWrite(plan);
       return true;
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      console.error(`Firestore sync error (${label}):`, msg);
-      errors.push(`${label}: ${msg}`);
+    } catch (firstErr) {
+      let finalErr: unknown = firstErr;
+      let serverAppExists: boolean | null = null;
+      let serverAppData: Record<string, unknown> | undefined;
+      let serverShowcaseExists: boolean | null = null;
+
+      // Re-inspect server documents to resolve race conditions or stale cache metadata
+      try {
+        const [freshAppSnap, freshShowcaseSnap] = await Promise.all([
+          getDocPreferServer(doc(db, 'apps', plan.cleanId)),
+          getDocPreferServer(doc(db, 'showcase', plan.cleanId)),
+        ]);
+        serverAppExists = freshAppSnap.exists();
+        serverAppData = freshAppSnap.exists()
+          ? (freshAppSnap.data() as Record<string, unknown>)
+          : undefined;
+        serverShowcaseExists = freshShowcaseSnap.exists();
+
+        if (plan.sourceProject && (serverAppExists || serverShowcaseExists)) {
+          const syncedAtRetry = serverTimestamp();
+          const retryAppsMeta = resolveDocMeta(serverAppData, user.uid);
+          const freshShowcaseData = freshShowcaseSnap.exists()
+            ? (freshShowcaseSnap.data() as Record<string, unknown>)
+            : undefined;
+          const retryShowcaseMeta = resolveDocMeta(freshShowcaseData, user.uid);
+          const retryPlan: DualWritePlan = {
+            cleanId: plan.cleanId,
+            sourceProject: plan.sourceProject,
+            privatePayload: plan.privatePayload
+              ? toPrivateAppPayload(
+                  plan.sourceProject,
+                  retryAppsMeta.ownerUid,
+                  retryAppsMeta.createdAt,
+                  syncedAtRetry
+                )
+              : undefined,
+            showcaseAction: plan.showcaseAction,
+            showcasePayload:
+              plan.showcaseAction === 'set'
+                ? toShowcasePayload(
+                    plan.sourceProject,
+                    retryShowcaseMeta.ownerUid,
+                    retryShowcaseMeta.createdAt,
+                    syncedAtRetry
+                  )
+                : undefined,
+          };
+
+          try {
+            await commitDualWrite(retryPlan);
+            if (serverAppData) existingAppsMap.set(plan.cleanId, serverAppData);
+            if (freshShowcaseData) existingShowcaseMap.set(plan.cleanId, freshShowcaseData);
+            return true;
+          } catch (retryErr) {
+            finalErr = retryErr;
+          }
+        }
+      } catch {
+        // Ignore diagnostic read failure and report original write error
+      }
+
+      const rawMsg = finalErr instanceof Error ? finalErr.message : String(finalErr);
+      const pathMatch = rawMsg.match(/^\[(apps|showcase)\/([^\]]+)\]\s*(.*)$/);
+      const failedPath = pathMatch
+        ? `${pathMatch[1]}/${pathMatch[2]}`
+        : plan.privatePayload
+          ? `apps/${plan.cleanId}`
+          : `showcase/${plan.cleanId}`;
+      const cleanRawMsg = pathMatch ? pathMatch[3] : rawMsg;
+      const errorCode = extractFirestoreErrorCode(finalErr);
+      const probableCause = diagnoseSyncFailure({
+        cleanId: plan.cleanId,
+        failedPath,
+        rawMessage: cleanRawMsg,
+        errorCode,
+        user,
+        env,
+        serverAppExists,
+        serverAppData,
+        serverShowcaseExists,
+      });
+
+      console.error(`Firestore sync error (${label}):`, rawMsg);
+      errors.push(`${label}: ${rawMsg}`);
+      errorDetails.push({
+        appId: plan.cleanId,
+        stage,
+        label,
+        path: failedPath,
+        operationType: serverAppExists ? OperationType.UPDATE : OperationType.CREATE,
+        errorCode,
+        rawMessage: cleanRawMsg,
+        probableCause,
+        serverDocExists: failedPath.startsWith('showcase/')
+          ? serverShowcaseExists
+          : serverAppExists,
+      });
       return false;
     }
   };
@@ -458,8 +717,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
       const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
       const syncedAtVal = serverTimestamp();
 
-      const ok = await commitProjectPlan(`local/${cleanId}`, {
+      const ok = await commitProjectPlan('local', `local/${cleanId}`, {
         cleanId,
+        sourceProject: mergedLocal,
         privatePayload: toPrivateAppPayload(
           mergedLocal,
           appsMeta.ownerUid,
@@ -503,8 +763,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
       const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
       const syncedAtVal = serverTimestamp();
 
-      const ok = await commitProjectPlan(`seed/${cleanId}`, {
+      const ok = await commitProjectPlan('seed', `seed/${cleanId}`, {
         cleanId,
+        sourceProject: defProj,
         privatePayload: toPrivateAppPayload(defProj, appsMeta.ownerUid, appsMeta.createdAt, syncedAtVal),
         showcaseAction: defProj.isPublished
           ? 'set'
@@ -895,8 +1156,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
         const showcaseMeta = resolveDocMeta(existingShowcaseDoc, user.uid);
         const syncedAtVal = serverTimestamp();
 
-        const ok = await commitProjectPlan(`patch/${cleanId}`, {
+        const ok = await commitProjectPlan('patch', `patch/${cleanId}`, {
           cleanId,
+          sourceProject: nextPatched,
           privatePayload: needsAppPatch
             ? toPrivateAppPayload(nextPatched, appsMeta.ownerUid, appsMeta.createdAt, syncedAtVal)
             : undefined,
@@ -929,8 +1191,9 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
         const normalized = normalizeManagedProject(existingRaw, cleanId);
         const showcaseMeta = resolveDocMeta(undefined, user.uid);
         const syncedAtVal = serverTimestamp();
-        const ok = await commitProjectPlan(`showcase/${cleanId}`, {
+        const ok = await commitProjectPlan('showcase', `showcase/${cleanId}`, {
           cleanId,
+          sourceProject: normalized,
           showcaseAction: 'set',
           showcasePayload: toShowcasePayload(
             normalized,
@@ -946,7 +1209,47 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
     }
   }
 
-  return { recoveredFromLocal, seededDefaults, patchedMetadata, errors };
+  return {
+    recoveredFromLocal,
+    seededDefaults,
+    patchedMetadata,
+    errors,
+    errorDetails,
+    environment: env,
+  };
+}
+
+export function buildSyncDiagnosticReportText(params: {
+  user: User;
+  syncReport: SyncReport | null;
+  syncError: string | null;
+  consoleError: string | null;
+}): string {
+  const env = params.syncReport?.environment ?? buildSyncEnvironmentSnapshot(params.user);
+  const lines = [
+    '[Family Maker Book — 관리 콘솔 동기화 오류 진단 리포트]',
+    `- 확인 시각: ${env.checkedAt}`,
+    `- 접속 URL: ${env.origin || '알 수 없음'} (${env.environmentLabel})`,
+    `- 클라이언트 빌드: ${env.clientBuildTag}`,
+    `- 로그인 계정: ${env.email || '없음'} (UID: ${env.uid || '없음'}, 이메일인증: ${env.emailVerified ? '완료' : '미인증'}, 최고관리자: ${env.isAdmin ? '예' : '아니오'})`,
+    `- Firebase 프로젝트 / DB: ${env.projectId} / ${env.databaseId}`,
+  ];
+
+  if (params.consoleError) {
+    lines.push(`- 작업 오류: ${params.consoleError}`);
+  }
+  if (params.syncError) {
+    lines.push(`- 동기화 요약: ${params.syncError}`);
+  }
+  if (params.syncReport && params.syncReport.errorDetails.length > 0) {
+    lines.push(`- 실패 건수: ${params.syncReport.errorDetails.length}건`);
+    for (const item of params.syncReport.errorDetails) {
+      lines.push(
+        `  * [${item.label}] path=${item.path} | op=${item.operationType} | code=${item.errorCode} | serverExists=${item.serverDocExists === null ? 'unknown' : String(item.serverDocExists)} | msg=${item.rawMessage} | cause=${item.probableCause}`
+      );
+    }
+  }
+  return lines.join('\n');
 }
 
 async function getDocPreferServer(ref: DocumentReference): Promise<DocumentSnapshot> {

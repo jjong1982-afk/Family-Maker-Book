@@ -41,6 +41,7 @@ import { AdminAccountDirectoryView } from './AdminAccountDirectoryView';
 import { AdminProjectInspectModal } from './AdminProjectInspectModal';
 import { AdminProjectList } from './AdminProjectList';
 import { ProjectEditFormModal } from './ProjectEditFormModal';
+import { SyncDiagnosticBanner } from './SyncDiagnosticBanner';
 
 interface AdminConsoleModalProps {
   user: User;
@@ -50,6 +51,7 @@ interface AdminConsoleModalProps {
   syncError?: string | null;
   isSyncing: boolean;
   onManualSync: () => Promise<void>;
+  onClearSyncError?: () => void;
   onSignOut: () => Promise<void>;
   onSwitchAccount: () => Promise<void>;
   onClose: () => void;
@@ -63,6 +65,7 @@ export function AdminConsoleModal({
   syncError,
   isSyncing,
   onManualSync,
+  onClearSyncError,
   onSignOut,
   onSwitchAccount,
   onClose,
@@ -470,9 +473,20 @@ export function AdminConsoleModal({
             {consoleTab === 'accounts' ? (
               <>
                 {(consoleError || syncError) && (
-                  <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] px-4 py-2.5 text-xs text-[#92361e] break-words">
-                    {consoleError || syncError}
-                  </div>
+                  <SyncDiagnosticBanner
+                    user={user}
+                    syncReport={syncReport}
+                    syncError={syncError ?? null}
+                    consoleError={consoleError}
+                    isSyncing={isSyncing}
+                    copiedDiagnostic={copiedId === 'DIAGNOSTIC'}
+                    onRetrySync={onManualSync}
+                    onCopyDiagnostic={(text) => void copyText(text, 'DIAGNOSTIC')}
+                    onDismiss={() => {
+                      setConsoleError(null);
+                      onClearSyncError?.();
+                    }}
+                  />
                 )}
 
                 <AdminAccountDirectoryView
@@ -620,9 +634,20 @@ export function AdminConsoleModal({
             )}
 
             {(consoleError || syncError) && (
-              <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] px-4 py-2.5 text-xs text-[#92361e] break-words">
-                {consoleError || syncError}
-              </div>
+              <SyncDiagnosticBanner
+                user={user}
+                syncReport={syncReport}
+                syncError={syncError ?? null}
+                consoleError={consoleError}
+                isSyncing={isSyncing}
+                copiedDiagnostic={copiedId === 'DIAGNOSTIC'}
+                onRetrySync={onManualSync}
+                onCopyDiagnostic={(text) => void copyText(text, 'DIAGNOSTIC')}
+                onDismiss={() => {
+                  setConsoleError(null);
+                  onClearSyncError?.();
+                }}
+              />
             )}
 
             {/* Search & Platform Filter Bar */}

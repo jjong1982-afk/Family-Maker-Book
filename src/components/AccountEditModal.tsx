@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
+import { parseFirestoreErrorInfo } from '../lib/firebase';
 import {
   ACCOUNT_PLATFORM_OPTIONS,
   AccountRecord,
@@ -82,11 +83,28 @@ export function AccountEditModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs min-w-0">
-          {error && (
-            <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] p-3 text-[#92361e]">
-              {error}
-            </div>
-          )}
+          {error && (() => {
+            const parsed = parseFirestoreErrorInfo(error);
+            if (!parsed) {
+              return (
+                <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] p-3 text-[#92361e]">
+                  {error}
+                </div>
+              );
+            }
+            return (
+              <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] p-3 text-[#92361e] space-y-1">
+                <p className="font-bold">
+                  저장 권한 오류 ({parsed.operationType} · {parsed.path || 'accounts'})
+                </p>
+                <p className="text-[11px] text-[#56423d] break-words">{parsed.error}</p>
+                <p className="font-mono text-[10px] text-[#8a726c]">
+                  계정: {parsed.authInfo.email || '미로그인'} · 인증:{' '}
+                  {parsed.authInfo.emailVerified ? '완료' : '미인증'}
+                </p>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="min-w-0 sm:col-span-2">

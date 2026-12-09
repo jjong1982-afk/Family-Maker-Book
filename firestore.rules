@@ -167,6 +167,26 @@ service cloud.firestore {
         ('isPublished' in data) && data.isPublished is bool;
     }
 
+    function isValidAccountRecord(data, accountId) {
+      return data.keys().hasAll(['id', 'email', 'ownerUid', 'createdAt', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'email', 'label', 'phoneNumber', 'recoveryEmail', 'platforms',
+          'note', 'ownerUid', 'createdAt', 'syncedAt'
+        ]) &&
+        isReqStr(data, 'id', 1, 128) &&
+        data.id == accountId &&
+        data.id.matches('^[a-zA-Z0-9_-]+$') &&
+        isReqStr(data, 'email', 3, 120) &&
+        isOptStr(data, 'label', 80) &&
+        isOptStr(data, 'phoneNumber', 40) &&
+        isOptStr(data, 'recoveryEmail', 120) &&
+        isStrList(data, 'platforms', 10) &&
+        isOptStr(data, 'note', 2000) &&
+        isReqStr(data, 'ownerUid', 1, 128) &&
+        ('createdAt' in data) && data.createdAt is timestamp &&
+        ('syncedAt' in data) && data.syncedAt is timestamp;
+    }
+
     // --- Collection: /showcase (Public Visitor Exhibition, NO PII) ---
     match /showcase/{appId} {
       allow get: if isValidId(appId);
@@ -266,6 +286,38 @@ service cloud.firestore {
         isReqStr(incoming(), 'email', 3, 120) &&
         incoming().role == 'admin';
       allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+
+    // --- Collection: /accounts (Private Account Directory, Admin-Only PII) ---
+    match /accounts/{accountId} {
+      allow get: if isValidId(accountId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(accountId) &&
+        isAdmin() &&
+        isValidAccountRecord(incoming(), accountId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().syncedAt == request.time;
+
+      allow update: if isValidId(accountId) &&
+        isAdmin() &&
+        isValidAccountRecord(incoming(), accountId) &&
+        (!('ownerUid' in existing()) || !(existing().ownerUid is string) || existing().ownerUid == '' || incoming().ownerUid == existing().ownerUid) &&
+        ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? incoming().createdAt == request.time
+          : incoming().createdAt == existing().createdAt) &&
+        incoming().syncedAt == request.time &&
+        incoming().diff(existing()).addedKeys().hasOnly([
+          'id', 'email', 'label', 'phoneNumber', 'recoveryEmail', 'platforms',
+          'note', 'ownerUid', 'createdAt', 'syncedAt'
+        ]) &&
+        incoming().diff(existing()).changedKeys().hasOnly([
+          'id', 'email', 'label', 'phoneNumber', 'recoveryEmail', 'platforms',
+          'note', 'ownerUid', 'createdAt', 'syncedAt'
+        ]);
+
+      allow delete: if isValidId(accountId) && isAdmin();
     }
   }
 }

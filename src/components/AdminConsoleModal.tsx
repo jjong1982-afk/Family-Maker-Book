@@ -5,14 +5,20 @@ import {
   Copy,
   Database,
   ExternalLink,
+  LayoutGrid,
   Lock,
   LogOut,
   Plus,
   RefreshCw,
   Search,
+  Users,
   X,
 } from 'lucide-react';
 import { getNextBuilderNumber, ManagedProject } from '../data/projects';
+import {
+  deleteAccountRecord,
+  saveAccountRecord,
+} from '../services/accountRepository';
 import {
   buildAllAiContextText,
   deleteManagedProject,
@@ -21,10 +27,17 @@ import {
   SyncReport,
 } from '../services/projectRepository';
 import {
+  AccountRecord,
+  buildAccountDirectory,
+  createBlankAccountRecord,
+} from '../utils/accountDirectory';
+import {
   createBlankProject,
   PLATFORM_FILTERS,
   PlatformFilter,
 } from '../utils/adminHelpers';
+import { AccountEditModal } from './AccountEditModal';
+import { AdminAccountDirectoryView } from './AdminAccountDirectoryView';
 import { AdminProjectInspectModal } from './AdminProjectInspectModal';
 import { AdminProjectList } from './AdminProjectList';
 import { ProjectEditFormModal } from './ProjectEditFormModal';
@@ -32,6 +45,7 @@ import { ProjectEditFormModal } from './ProjectEditFormModal';
 interface AdminConsoleModalProps {
   user: User;
   projects: ManagedProject[];
+  accountRecords: AccountRecord[];
   syncReport: SyncReport | null;
   syncError?: string | null;
   isSyncing: boolean;
@@ -44,6 +58,7 @@ interface AdminConsoleModalProps {
 export function AdminConsoleModal({
   user,
   projects,
+  accountRecords,
   syncReport,
   syncError,
   isSyncing,
@@ -54,6 +69,7 @@ export function AdminConsoleModal({
 }: AdminConsoleModalProps) {
   const isAdmin = isAdminUser(user);
 
+  const [consoleTab, setConsoleTab] = useState<'apps' | 'accounts'>('apps');
   const [searchQuery, setSearchQuery] = useState('');
   const [platformFilter, setPlatformFilter] = useState<PlatformFilter>('전체');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -63,9 +79,19 @@ export function AdminConsoleModal({
   const [editingProject, setEditingProject] = useState<ManagedProject | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingAccount, setEditingAccount] = useState<{
+    record: AccountRecord;
+    isNew: boolean;
+    hasSavedRecord: boolean;
+  } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [consoleError, setConsoleError] = useState<string | null>(null);
   const [showVercelGuide, setShowVercelGuide] = useState(false);
+
+  const accountDirectoryCount = useMemo(
+    () => buildAccountDirectory(projects, accountRecords).length,
+    [projects, accountRecords]
+  );
 
   const stats = useMemo(() => {
     const published = projects.filter((p) => p.isPublished !== false).length;
@@ -191,6 +217,54 @@ export function AdminConsoleModal({
     } catch (err) {
       setConsoleError(
         err instanceof Error ? err.message : '삭제 중 오류가 발생했습니다.'
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleOpenNewAccount = () => {
+    setConsoleError(null);
+    setEditingAccount({
+      record: createBlankAccountRecord(),
+      isNew: true,
+      hasSavedRecord: false,
+    });
+  };
+
+  const handleOpenEditAccount = (record: AccountRecord, hasSavedRecord: boolean) => {
+    setConsoleError(null);
+    setEditingAccount({
+      record,
+      isNew: false,
+      hasSavedRecord,
+    });
+  };
+
+  const handleSaveAccount = async (record: AccountRecord) => {
+    setBusyAction(true);
+    setConsoleError(null);
+    try {
+      await saveAccountRecord(record, user);
+      setEditingAccount(null);
+    } catch (err) {
+      setConsoleError(
+        err instanceof Error ? err.message : '아이디 정보 저장 중 오류가 발생했습니다.'
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleDeleteAccount = async (accountId: string) => {
+    setBusyAction(true);
+    setConsoleError(null);
+    try {
+      await deleteAccountRecord(accountId);
+      setEditingAccount(null);
+    } catch (err) {
+      setConsoleError(
+        err instanceof Error ? err.message : '아이디 정보 삭제 중 오류가 발생했습니다.'
       );
     } finally {
       setBusyAction(false);
@@ -343,8 +417,79 @@ export function AdminConsoleModal({
         ) : (
           /* Authenticated Admin Body */
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-w-0">
-            {/* Summary Ledger & Sync Status */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            {/* Console Primary Menu Navigation */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e6e2de] pb-3.5">
+              <div
+                role="tablist"
+                aria-label="통합 관리 콘솔 메뉴"
+                className="inline-flex items-center gap-1 rounded-sm border border-[#dfd9cb] bg-[#f2ede9] p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={consoleTab === 'apps'}
+                  onClick={() => setConsoleTab('apps')}
+                  className={`inline-flex items-center gap-1.5 rounded-xs px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    consoleTab === 'apps'
+                      ? 'bg-[#1c1b19] text-[#fdf8f5]'
+                      : 'text-[#56423d] hover:text-[#1c1b19]'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span>앱 관리</span>
+                  <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                    {stats.total}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={consoleTab === 'accounts'}
+                  onClick={() => setConsoleTab('accounts')}
+                  className={`inline-flex items-center gap-1.5 rounded-xs px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    consoleTab === 'accounts'
+                      ? 'bg-[#92361e] text-[#fdf8f5]'
+                      : 'text-[#56423d] hover:text-[#1c1b19]'
+                  }`}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>아이디 관리</span>
+                  <span className="font-mono text-[11px] opacity-85 tabular-nums">
+                    {accountDirectoryCount}
+                  </span>
+                </button>
+              </div>
+
+              <span className="text-[11px] text-[#56423d]">
+                {consoleTab === 'accounts'
+                  ? '이메일별 · 플랫폼별 · 퍼블리쉬별 계정과 제작·배포 현황을 한눈에 정리합니다.'
+                  : '등록된 전체 앱의 배포 상태, 계정 연결, 스크린샷을 관리합니다.'}
+              </span>
+            </div>
+
+            {consoleTab === 'accounts' ? (
+              <>
+                {(consoleError || syncError) && (
+                  <div className="rounded-sm border border-[#e7b4ac] bg-[#fdf3ef] px-4 py-2.5 text-xs text-[#92361e] break-words">
+                    {consoleError || syncError}
+                  </div>
+                )}
+
+                <AdminAccountDirectoryView
+                  projects={projects}
+                  accountRecords={accountRecords}
+                  copiedId={copiedId}
+                  onCopyText={(text, markId) => void copyText(text, markId)}
+                  onInspectProject={setInspectProject}
+                  onEditProject={handleOpenEdit}
+                  onOpenNewAccount={handleOpenNewAccount}
+                  onEditAccount={handleOpenEditAccount}
+                />
+              </>
+            ) : (
+              <>
+                {/* Summary Ledger & Sync Status */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
               <div className="min-w-0 rounded-sm border border-[#e6e2de] bg-[#ffffff] p-3 sm:p-3.5">
                 <span className="block truncate font-mono text-[10px] text-[#56423d]">TOTAL /apps</span>
                 <p className="mt-1 text-lg sm:text-xl font-bold tabular-nums text-[#1c1b19] whitespace-nowrap">
@@ -525,6 +670,8 @@ export function AdminConsoleModal({
               onConfirmDelete={setConfirmDeleteId}
               onDelete={(appId) => void handleDelete(appId)}
             />
+              </>
+            )}
           </div>
         )}
       </div>
@@ -553,6 +700,20 @@ export function AdminConsoleModal({
             setIsCreatingNew(false);
           }}
           onSubmit={handleSave}
+        />
+      )}
+
+      {/* Add / Edit Account Modal */}
+      {editingAccount && (
+        <AccountEditModal
+          initial={editingAccount.record}
+          isNew={editingAccount.isNew}
+          hasSavedRecord={editingAccount.hasSavedRecord}
+          busy={busyAction}
+          error={consoleError}
+          onCancel={() => setEditingAccount(null)}
+          onSave={handleSaveAccount}
+          onDelete={handleDeleteAccount}
         />
       )}
     </div>

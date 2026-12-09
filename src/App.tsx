@@ -30,6 +30,8 @@ import {
   syncAndRecoverAppsOnLogin,
   SyncReport,
 } from './services/projectRepository';
+import { subscribeAccountRecords } from './services/accountRepository';
+import { AccountRecord } from './utils/accountDirectory';
 import { buildRootShareUrl, shareLinkWithFallback } from './utils/shareUtils';
 import {
   FILTER_OPTIONS,
@@ -49,6 +51,7 @@ export default function App() {
     )
   );
   const [privateProjects, setPrivateProjects] = useState<ManagedProject[]>([]);
+  const [accountRecords, setAccountRecords] = useState<AccountRecord[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
@@ -99,14 +102,19 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Auth listener & private /apps subscription
+  // Auth listener & private /apps + /accounts subscription
   useEffect(() => {
     let unsubPrivate: (() => void) | null = null;
+    let unsubAccounts: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       if (unsubPrivate) {
         unsubPrivate();
         unsubPrivate = null;
+      }
+      if (unsubAccounts) {
+        unsubAccounts();
+        unsubAccounts = null;
       }
 
       if (user) {
@@ -116,13 +124,21 @@ export default function App() {
           });
         }
 
-        if (isAdminUser(user) && syncedUidRef.current !== user.uid) {
-          syncedUidRef.current = user.uid;
-          void runSafeSync(user);
+        if (isAdminUser(user)) {
+          unsubAccounts = subscribeAccountRecords(user, (accountsList) => {
+            setAccountRecords(accountsList);
+          });
+          if (syncedUidRef.current !== user.uid) {
+            syncedUidRef.current = user.uid;
+            void runSafeSync(user);
+          }
+        } else {
+          setAccountRecords([]);
         }
       } else {
         syncedUidRef.current = null;
         setPrivateProjects([]);
+        setAccountRecords([]);
         setSyncError(null);
         setConsoleOpen(false);
       }
@@ -131,6 +147,7 @@ export default function App() {
     return () => {
       unsubAuth();
       if (unsubPrivate) unsubPrivate();
+      if (unsubAccounts) unsubAccounts();
     };
   }, [runSafeSync]);
 
@@ -556,6 +573,7 @@ export default function App() {
           <AdminConsoleModal
             user={currentUser}
             projects={adminConsoleProjects}
+            accountRecords={accountRecords}
             syncReport={syncReport}
             syncError={syncError}
             isSyncing={isSyncing}

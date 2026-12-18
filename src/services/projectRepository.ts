@@ -800,7 +800,8 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
       cleanId === 'filter-note' ||
       cleanId === 'flash-edge' ||
       cleanId === 'pos-remote-touch' ||
-      cleanId === 'quota-relay'
+      cleanId === 'quota-relay' ||
+      cleanId === 'gogissalon-jeonju'
     ) {
       const normalized = normalizeManagedProject(existingRaw, cleanId);
       const rawShots = normalizeScreenshots(existingRaw.screenshots);
@@ -1140,6 +1141,31 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
             publishPlatform: normalized.publishPlatform || 'AI Studio',
             aiStudioAccount: normalized.aiStudioAccount || 'parksuna278@gmail.com',
             firebaseAccount: normalized.firebaseAccount || 'parksuna278@gmail.com',
+            architectureNote: normalized.architectureNote || defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+          };
+          needsAppPatch = true;
+          needsShowcasePatch = true;
+        }
+      } else if (cleanId === 'gogissalon-jeonju') {
+        if (
+          !normalized.link ||
+          normalized.publishPlatform !== 'Vercel' ||
+          normalized.aiStudioAccount !== 'paris11741@gmail.com' ||
+          normalized.githubAccount !== 'jjong1982@gmail.com' ||
+          normalized.vercelAccount !== 'jjong1982@gmail.com' ||
+          normalized.firebaseAccount !== 'jjong1982@gmail.com'
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            publishPlatform: normalized.publishPlatform || 'Vercel',
+            aiStudioAccount: normalized.aiStudioAccount || 'paris11741@gmail.com',
+            githubAccount: normalized.githubAccount || 'jjong1982@gmail.com',
+            vercelAccount: normalized.vercelAccount || 'jjong1982@gmail.com',
+            firebaseAccount: normalized.firebaseAccount || 'jjong1982@gmail.com',
+            vercelProject: normalized.vercelProject || 'gogissalon-jeonju',
             architectureNote: normalized.architectureNote || defProj.architectureNote,
             safetyOrCheckNote: defProj.safetyOrCheckNote,
           };

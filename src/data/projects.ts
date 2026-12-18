@@ -1184,6 +1184,101 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
     ],
   },
+  {
+    id: 'gogissalon-jeonju',
+    number: 'S-10',
+    name: '고기싸롱 전주 삼천 평화점',
+    category: 'LOCAL · AI-NATIVE WEB',
+    filterGroup: '웹 앱',
+    builder: '수석 빌더 (Lead Builder)',
+    creator: 'me',
+    type: 'AI 검색 대응 매장 통합 웹 앱 (GEO/AEO · PWA)',
+    status: '라이브 배포 중 · Vercel 퍼블리시',
+    theme: 'market',
+    publishPlatform: 'Vercel',
+    aiStudioAccount: 'paris11741@gmail.com',
+    githubAccount: 'jjong1982@gmail.com',
+    vercelAccount: 'jjong1982@gmail.com',
+    firebaseAccount: 'jjong1982@gmail.com',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: 'gogissalon-jeonju',
+    firebaseProjectId: '',
+    architectureNote:
+      '수석 빌더 제작 · AI Studio 계정: paris11741@gmail.com · GitHub · Vercel · Firebase 계정: jjong1982@gmail.com · Vercel 라이브(https://gogissalon-jeonju.vercel.app/) PWA 배포 · Firestore (default) DB(asia-northeast3) + firestore.rules 사전 검증 및 한글 오류 안내 · /admin 네이버 리뷰·소식 스마트 파싱(UI 잡음·사장님 답글 분리, 주간 날짜 분산) · Restaurant JSON-LD & /llms.txt GEO/AEO 동기화',
+    isPublished: true,
+    visualLabel: 'GOGISSALON JEONJU',
+    visualCaption: '스마트콜 ARS · 리뷰 아카이브 · GEO/AEO 구조화',
+    summary:
+      'AI가 AI를 검색해 매장을 추천하는 시대(GEO/AEO)에 맞춰 구축한 고기싸롱 전주삼천평화점 전용 AI 크롤링·고객 안내 통합 웹 앱입니다. 매장 안내·이용요금·스마트콜 보이는 ARS·메뉴·소식지·사진첩·방문자 리뷰까지 한곳에 담고, 매장 운영자가 주 1회 흐름으로 부담 없이 관리할 수 있는 관리자(/admin) 워크플로우와 데이터 안정성을 결합했습니다.',
+    purpose:
+      '단순 매장 소개 페이지를 넘어, 운영자가 네이버·당근 리뷰와 새소식을 복사해 붙여넣기만 하면 자동으로 정제해 안전하게 저장하고, 저장된 실제 데이터를 바탕으로 검색엔진과 AI가 매장의 정확한 메뉴·소식·FAQ를 바로 읽어갈 수 있도록 수석 빌더가 제작했습니다.',
+    highlights: [
+      '운영 자동화 & 스마트 파싱(/admin): 네이버 리뷰·새소식 복붙 시 UI 잡음과 사장님 답글을 자동 분리하고, 손님 후기 뉘앙스를 살린 정리와 주간 날짜 분산을 지원',
+      '스키마·보안 사전 검증: Firestore (default) DB(asia-northeast3)와 firestore.rules 기준 사전 검증 및 한글 오류 안내를 적용해 잘못된 저장을 방지',
+      'AI 검색(GEO/AEO) 구조화 동기화: 실제 저장된 메뉴·소식·갤러리·FAQ 데이터를 바탕으로 Restaurant JSON-LD 구조화 데이터와 /llms.txt 문맥을 실시간 동기화',
+      '매장 이용 통합 경험 & Vercel PWA: 이용요금·주류/점심 혜택, 스마트콜 보이는 ARS(0~5번), 5~122명 단체석·주차 안내를 모바일·데스크톱 PWA로 빠르게 제공',
+    ],
+    tags: ['AI검색최적화', 'GEO·AEO', '매장웹앱', '스마트파싱', 'PWA'],
+    tools: ['AI Studio', 'Gemini', 'Firebase', 'React', 'Tailwind CSS', 'Vercel'],
+    link: 'https://gogissalon-jeonju.vercel.app/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 6장 보기)',
+    startedAt: '2026.12.18',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'Vercel 라이브 주소(gogissalon-jeonju.vercel.app) 및 편집 스크린샷 6장 연결 완료 · AI Studio(paris11741) · GitHub/Vercel/Firebase(jjong1982) 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'gogissalon-home',
+        dataUrl: '/assets/aistudio/gogissalon_home.webp',
+        label: '메인 홈 · 이용요금',
+        caption:
+          '고기싸롱 전주삼천평화점 메인 홈 — 매장 히어로 배너, 네이버 예약·스마트콜·길찾기, 이용요금 및 핵심 혜택, 매장 이용 요약',
+        layout: 'card',
+      },
+      {
+        id: 'gogissalon-ars',
+        dataUrl: '/assets/aistudio/gogissalon_ars.webp',
+        label: '스마트콜 보이는 ARS',
+        caption:
+          '스마트콜 보이는 ARS (0~5번) — 통화 연결, 매장 위치, 주차 안내, 영업 시간, 예약 정보를 버튼 한 번으로 즉시 확인',
+        layout: 'card',
+      },
+      {
+        id: 'gogissalon-news-promo',
+        dataUrl: '/assets/aistudio/gogissalon_news_promo.webp',
+        label: '소식지 · 주류/점심',
+        caption:
+          '매장 소식지 · 주류/이벤트 — 소주·맥주·막걸리 2,000원 및 평일 점심 성인 1인당 셀프바 캔음료(전 품목) 1캔 무료 안내',
+        layout: 'card',
+      },
+      {
+        id: 'gogissalon-news-group',
+        dataUrl: '/assets/aistudio/gogissalon_news_group.webp',
+        label: '소식지 · 대형 단체석',
+        caption:
+          '매장 소식지 · 계절/모임 — 5인 소모임부터 최대 122명 대형 회식 수용 홀 및 지상·지하 약 20대(2시간 무료) 주차 안내',
+        layout: 'card',
+      },
+      {
+        id: 'gogissalon-news-hours',
+        dataUrl: '/assets/aistudio/gogissalon_news_hours.webp',
+        label: '소식지 · 영업시간',
+        caption:
+          '매장 소식지 · 정상영업/휴무 — 연중무휴 365일(11:30~22:30, 라스트오더 21:30) 및 주말·공휴일 브레이크타임 없음 안내',
+        layout: 'card',
+      },
+      {
+        id: 'gogissalon-reviews',
+        dataUrl: '/assets/aistudio/gogissalon_reviews.webp',
+        label: '방문자 리뷰 아카이브',
+        caption:
+          '방문자 리뷰 아카이브 — 네이버 플레이스·당근 비즈니스 실제 방문 후기 선별 및 사장님 답글 분리 관리 화면',
+        layout: 'card',
+      },
+    ],
+  },
 ];
 
 export function inferCreator(builder: string, explicitCreator?: string): CreatorType {

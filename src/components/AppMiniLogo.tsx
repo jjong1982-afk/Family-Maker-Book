@@ -440,6 +440,97 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'gogissalon-jeonju':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="gogiBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#a31136" />
+                <stop offset="100%" stopColor="#58061c" />
+              </linearGradient>
+              <radialGradient id="gogiEmber" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stopColor="#fb923c" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id="gogiMeat" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#ff7a66" />
+                <stop offset="100%" stopColor="#d94236" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#gogiBg)" />
+            <ellipse cx="20" cy="31" rx="13" ry="6.5" fill="url(#gogiEmber)" />
+            {/* Sizzling aroma ribbons above the grill */}
+            <path
+              d="M15.4 10.8c-.8-1.3.8-2.3 0-3.6"
+              fill="none"
+              stroke="#fde68a"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M20 10.2c-.9-1.5.9-2.6 0-4.2"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="1.65"
+              strokeLinecap="round"
+            />
+            <path
+              d="M24.6 10.8c-.8-1.3.8-2.3 0-3.6"
+              fill="none"
+              stroke="#fde68a"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            {/* Round charcoal grill grate */}
+            <circle
+              cx="20"
+              cy="23.2"
+              r="10.8"
+              fill="#1d1213"
+              stroke="#fdf0f3"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M14 15.2v16M18 13.4v19.6M22 13.4v19.6M26 15.2v16"
+              stroke="#5c4244"
+              strokeWidth="1.15"
+              strokeLinecap="round"
+            />
+            <path
+              d="M12.8 28.5c2 2.2 4.6 3.4 7.2 3.4s5.2-1.2 7.2-3.4"
+              fill="none"
+              stroke="#ff7b29"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeOpacity="0.7"
+            />
+            {/* Seared BBQ meat cut with marbling & sear marks */}
+            <g transform="rotate(-15 20 22.8)">
+              <path
+                d="M12.2 22.3c0-2.5 1.8-4.1 5.3-4.1h5c3.3 0 5.3 1.4 5.3 3.8 0 2.7-2.1 4.7-5.8 4.7h-4.5c-3.4 0-5.3-1.8-5.3-4.4z"
+                fill="url(#gogiMeat)"
+                stroke="#290b10"
+                strokeWidth="0.8"
+              />
+              <path
+                d="M14.2 20c1.7-.7 4.4-.8 7-.5 2 .2 3.6.7 4.5 1.3"
+                fill="none"
+                stroke="#fff4f0"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+              />
+              <path
+                d="M15.8 21.1l-1.3 3.5M19.8 20.8l-1.3 3.9M23.8 21.1l-1.3 3.5"
+                stroke="#3b0c15"
+                strokeWidth="1.45"
+                strokeLinecap="round"
+              />
+            </g>
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

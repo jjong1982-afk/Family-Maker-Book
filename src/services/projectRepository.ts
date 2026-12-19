@@ -1289,7 +1289,8 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
       cleanId === 'pos-remote-touch' ||
       cleanId === 'quota-relay' ||
       cleanId === 'gogissalon-jeonju' ||
-      cleanId === 'gogimill-junghwasan'
+      cleanId === 'gogimill-junghwasan' ||
+      cleanId === 'moko-charge'
     ) {
       const normalized = normalizeManagedProject(existingRaw, cleanId);
       const rawShots = normalizeScreenshots(existingRaw.screenshots);
@@ -1683,6 +1684,27 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
             vercelProject: normalized.vercelProject || 'gogimill-junghwasan-pwa',
             architectureNote: normalized.architectureNote || defProj.architectureNote,
             safetyOrCheckNote: defProj.safetyOrCheckNote,
+          };
+          needsAppPatch = true;
+          needsShowcasePatch = true;
+        }
+      } else if (cleanId === 'moko-charge') {
+        const hasV2Shots = normalized.screenshots.some((s) =>
+          s.dataUrl.includes('moko_charge_v2_')
+        );
+        if (!hasV2Shots || !normalized.summary.includes('인형뽑기')) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            visualCaption: defProj.visualCaption,
+            summary: defProj.summary,
+            purpose: defProj.purpose,
+            highlights: defProj.highlights,
+            tags: defProj.tags,
+            updatedAt: defProj.updatedAt,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+            screenshots: defProj.screenshots,
           };
           needsAppPatch = true;
           needsShowcasePatch = true;

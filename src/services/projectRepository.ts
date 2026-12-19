@@ -236,7 +236,7 @@ export function subscribePublicShowcase(
   return onSnapshot(
     showcaseRef,
     (snapshot) => {
-      const firestoreMap = new Map<string, ManagedProject>();
+      const firestoreMap = new Map<string, PortfolioProject>();
       for (const d of snapshot.docs) {
         const normalized = sanitizePublicProject(
           normalizeManagedProject(d.data() as Record<string, unknown>, d.id)
@@ -250,7 +250,7 @@ export function subscribePublicShowcase(
       }
 
       // Preserve every Firestore record verbatim; append any unseeded initial projects cleanly
-      const merged = new Map<string, ManagedProject>(firestoreMap);
+      const merged = new Map<string, PortfolioProject>(firestoreMap);
       for (const initial of INITIAL_PROJECTS) {
         if (!merged.has(initial.id) && initial.isPublished) {
           merged.set(initial.id, sanitizePublicProject(initial));
@@ -496,8 +496,10 @@ export function validatePayloadAgainstRules(
       violations.push(`list:${field}(max ${maxItems})`);
       return;
     }
-    if (val.length > 0 && typeof val[0] !== 'string') {
-      violations.push(`listType:${field}[0]`);
+    for (let i = 0; i < val.length; i += 1) {
+      if (typeof val[i] !== 'string') {
+        violations.push(`listType:${field}[${i}]`);
+      }
     }
   };
 
@@ -538,37 +540,39 @@ export function validatePayloadAgainstRules(
     const shots = payload.screenshots;
     if (!Array.isArray(shots) || shots.length > 20) {
       violations.push('list:screenshots(max 20)');
-    } else if (shots.length > 0) {
-      const s0 = shots[0];
-      if (!s0 || typeof s0 !== 'object') {
-        violations.push('type:screenshots[0]');
-      } else {
-        const obj = s0 as Record<string, unknown>;
+    } else {
+      for (let i = 0; i < shots.length; i += 1) {
+        const shot = shots[i];
+        if (!shot || typeof shot !== 'object') {
+          violations.push(`type:screenshots[${i}]`);
+          continue;
+        }
+        const obj = shot as Record<string, unknown>;
         for (const k of Object.keys(obj)) {
-          if (!SHOT_ALLOWED_KEYS.has(k)) violations.push(`disallowed:screenshots[0].${k}`);
+          if (!SHOT_ALLOWED_KEYS.has(k)) violations.push(`disallowed:screenshots[${i}].${k}`);
         }
         if (typeof obj.id !== 'string' || obj.id.length < 1 || obj.id.length > 128) {
-          violations.push('invalid:screenshots[0].id');
+          violations.push(`invalid:screenshots[${i}].id`);
         }
         if (typeof obj.dataUrl !== 'string' || obj.dataUrl.length > 700000) {
-          violations.push('invalid:screenshots[0].dataUrl(len)');
+          violations.push(`invalid:screenshots[${i}].dataUrl(len)`);
         } else {
           const u = obj.dataUrl;
-          const okLocal = u.startsWith('/') && !u.startsWith('//');
-          const okHttp = SAFE_HTTP_REGEX.test(u);
+          const okLocal = u.startsWith('/') && !u.startsWith('//') && !u.includes('..');
+          const okHttp = SAFE_HTTP_REGEX.test(u) && !/\s/.test(u);
           const okData = SAFE_DATA_IMG_REGEX.test(u);
           if (!okLocal && !okHttp && !okData) {
-            violations.push('pattern:screenshots[0].dataUrl');
+            violations.push(`pattern:screenshots[${i}].dataUrl`);
           }
         }
         if ('label' in obj && (typeof obj.label !== 'string' || obj.label.length > 60)) {
-          violations.push('invalid:screenshots[0].label');
+          violations.push(`invalid:screenshots[${i}].label`);
         }
         if ('caption' in obj && (typeof obj.caption !== 'string' || obj.caption.length > 300)) {
-          violations.push('invalid:screenshots[0].caption');
+          violations.push(`invalid:screenshots[${i}].caption`);
         }
         if ('layout' in obj && !VALID_SHOT_LAYOUTS.has(String(obj.layout))) {
-          violations.push(`enum:screenshots[0].layout(${String(obj.layout)})`);
+          violations.push(`enum:screenshots[${i}].layout(${String(obj.layout)})`);
         }
       }
     }
@@ -1756,11 +1760,252 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
   };
 }
 
+export interface WriteProbeResult {
+  id: string;
+  label: string;
+  path: string;
+  status: 'pass' | 'fail' | 'skipped';
+  errorCode?: string;
+  errorMessage?: string;
+  cleanedUp?: boolean;
+  cleanupError?: string;
+  note?: string;
+}
+
+export interface WriteProbeReport {
+  ranAt: string;
+  conclusion: string;
+  probes: WriteProbeResult[];
+}
+
+const DIAG_PROBE_ID = 'diag-write-probe';
+
+async function runSingleCreateProbe(params: {
+  id: string;
+  label: string;
+  collectionName: 'apps' | 'accounts';
+  payload: Record<string, unknown>;
+}): Promise<WriteProbeResult> {
+  const path = `${params.collectionName}/${DIAG_PROBE_ID}`;
+  const ref = doc(db, params.collectionName, DIAG_PROBE_ID);
+
+  try {
+    await setDoc(ref, params.payload);
+  } catch (err) {
+    return {
+      id: params.id,
+      label: params.label,
+      path,
+      status: 'fail',
+      errorCode: extractFirestoreErrorCode(err),
+      errorMessage: err instanceof Error ? err.message : String(err),
+    };
+  }
+
+  let cleanedUp = true;
+  let cleanupError: string | undefined;
+  try {
+    await deleteDoc(ref);
+  } catch (delErr) {
+    cleanedUp = false;
+    cleanupError = delErr instanceof Error ? delErr.message : String(delErr);
+  }
+
+  return {
+    id: params.id,
+    label: params.label,
+    path,
+    status: 'pass',
+    cleanedUp,
+    cleanupError,
+  };
+}
+
+/**
+ * Admin-only diagnostic probe that isolates which Firestore security rule clause
+ * rejects /apps document creation. Every temporary probe document that succeeds
+ * is immediately deleted.
+ */
+export async function runWriteRuleDiagnosticProbe(user: User): Promise<WriteProbeReport> {
+  const ranAt = new Date().toISOString();
+  const probes: WriteProbeResult[] = [];
+
+  if (!isAdminUser(user)) {
+    return {
+      ranAt,
+      conclusion: `현재 로그인 계정(${user.email || '알 수 없음'})이 최고 관리자(${ADMIN_EMAIL}, 이메일 인증 완료)가 아니어서 쓰기 진단을 실행할 수 없습니다.`,
+      probes,
+    };
+  }
+
+  const refProject =
+    INITIAL_PROJECTS.find((p) => p.id === 'sol-daye-study') ?? INITIAL_PROJECTS[0];
+
+  const makeMinimalApp = (createdAtVal: unknown, syncedAtVal: unknown): Record<string, unknown> => ({
+    id: DIAG_PROBE_ID,
+    number: 'S-99',
+    name: 'Diag Probe',
+    filterGroup: '웹 앱',
+    builder: '수석 빌더 (Lead Builder)',
+    creator: 'me',
+    theme: 'study',
+    summary: 'Diagnostic minimal create check',
+    purpose: 'Isolate Firestore create rule clause',
+    ownerUid: user.uid,
+    isPublished: false,
+    createdAt: createdAtVal,
+    syncedAt: syncedAtVal,
+  });
+
+  // 1. Minimal required-only /apps create with serverTimestamp()
+  const minimalServerTs = await runSingleCreateProbe({
+    id: 'apps-minimal-server-ts',
+    label: '1) /apps 최소 필수 필드 (serverTimestamp)',
+    collectionName: 'apps',
+    payload: makeMinimalApp(serverTimestamp(), serverTimestamp()),
+  });
+  probes.push(minimalServerTs);
+
+  if (minimalServerTs.status === 'fail') {
+    // 2. Test Timestamp.now() to isolate serverTimestamp() vs request.time mismatch
+    const minimalClientTs = await runSingleCreateProbe({
+      id: 'apps-minimal-client-ts',
+      label: '2) /apps 최소 필수 필드 (Timestamp.now)',
+      collectionName: 'apps',
+      payload: makeMinimalApp(Timestamp.now(), Timestamp.now()),
+    });
+    probes.push(minimalClientTs);
+
+    // 3. Test /accounts minimal create to check if ALL collections reject writes
+    const accountsMinimal = await runSingleCreateProbe({
+      id: 'accounts-minimal-server-ts',
+      label: '3) /accounts 최소 필수 필드 (serverTimestamp)',
+      collectionName: 'accounts',
+      payload: {
+        id: DIAG_PROBE_ID,
+        email: 'diag-probe@example.com',
+        ownerUid: user.uid,
+        createdAt: serverTimestamp(),
+        syncedAt: serverTimestamp(),
+      },
+    });
+    probes.push(accountsMinimal);
+
+    let conclusion: string;
+    if (minimalClientTs.status === 'pass') {
+      conclusion =
+        'serverTimestamp()가 request.time 규칙과 일치하지 않아 거부되는 현상이 확인되었습니다.';
+    } else if (accountsMinimal.status === 'pass') {
+      conclusion =
+        '/accounts 생성은 허용되고 /apps 최소 필수 필드 생성만 거부되었습니다. 라이브 DB의 /apps 보안 규칙(isValidPrivateApp / hasValidSharedFields / request.time)을 확인해야 합니다.';
+    } else {
+      conclusion =
+        '/apps와 /accounts 최소 문서 생성이 모두 거부되었습니다. 대상 DB의 실제 배포 규칙과 로컬 firestore.rules가 다르거나 쓰기가 차단된 상태일 가능성이 매우 높습니다.';
+    }
+
+    return { ranAt, conclusion, probes };
+  }
+
+  // If minimal /apps succeeded, isolate screenshots vs full payload
+  const withShots = await runSingleCreateProbe({
+    id: 'apps-with-screenshots',
+    label: '2) /apps 최소 필드 + screenshots[0]',
+    collectionName: 'apps',
+    payload: {
+      ...makeMinimalApp(serverTimestamp(), serverTimestamp()),
+      screenshots: normalizeScreenshots(refProject.screenshots),
+    },
+  });
+  probes.push(withShots);
+
+  const fullPayload = toPrivateAppPayload(
+    { ...refProject, id: DIAG_PROBE_ID, isPublished: false },
+    user.uid,
+    serverTimestamp(),
+    serverTimestamp()
+  );
+  const fullApp = await runSingleCreateProbe({
+    id: 'apps-full-sol-daye',
+    label: `3) /apps 전체 필드 (${refProject.id} 기준)`,
+    collectionName: 'apps',
+    payload: fullPayload,
+  });
+  probes.push(fullApp);
+
+  let conclusion: string;
+  if (withShots.status === 'fail') {
+    conclusion =
+      '최소 필수 필드 생성은 성공했지만 screenshots 검증 규칙(isScreenshotsList)에서 거부되었습니다.';
+  } else if (fullApp.status === 'fail') {
+    conclusion =
+      '최소 필드와 screenshots 생성은 성공했지만 전체 선택 필드 조합(link/문자열/배열/표현식 제한)에서 거부되었습니다. 개별 필드 분리가 필요합니다.';
+
+    const optionalFields: Array<keyof typeof fullPayload> = [
+      'category',
+      'type',
+      'status',
+      'visualLabel',
+      'visualCaption',
+      'highlights',
+      'tags',
+      'tools',
+      'link',
+      'pendingUrl',
+      'linkNote',
+      'startedAt',
+      'updatedAt',
+      'publishPlatform',
+      'aiStudioAccount',
+      'githubAccount',
+      'vercelAccount',
+      'firebaseAccount',
+      'googleAccount',
+      'phoneNumber',
+      'githubRepo',
+      'vercelProject',
+      'firebaseProjectId',
+      'architectureNote',
+      'safetyOrCheckNote',
+    ];
+
+    const failingFields: string[] = [];
+    for (const field of optionalFields) {
+      if (!(field in fullPayload)) continue;
+      const singleRes = await runSingleCreateProbe({
+        id: `apps-field-${String(field)}`,
+        label: `4) 개별 필드 검증 (${String(field)})`,
+        collectionName: 'apps',
+        payload: {
+          ...makeMinimalApp(serverTimestamp(), serverTimestamp()),
+          [field]: fullPayload[field],
+        },
+      });
+      if (singleRes.status === 'fail') {
+        failingFields.push(String(field));
+        probes.push(singleRes);
+      }
+    }
+
+    if (failingFields.length > 0) {
+      conclusion = `개별 필드 검증에서 다음 항목이 거부되었습니다: ${failingFields.join(', ')}`;
+    } else {
+      conclusion =
+        '모든 개별 필드는 단독으로 통과했지만 전체 조합에서만 거부되었습니다(규칙 표현식 한도 또는 복합 조건 가능성).';
+    }
+  } else {
+    conclusion =
+      '/apps 최소·스크린샷·전체 필드 생성이 모두 정상 통과했습니다! 이제 상단의 "다시 동기화"를 눌러 17개 앱 동기화를 진행해 보세요.';
+  }
+
+  return { ranAt, conclusion, probes };
+}
+
 export function buildSyncDiagnosticReportText(params: {
   user: User;
   syncReport: SyncReport | null;
   syncError: string | null;
   consoleError: string | null;
+  probeReport?: WriteProbeReport | null;
 }): string {
   const env = params.syncReport?.environment ?? buildSyncEnvironmentSnapshot(params.user);
   const preflight = params.syncReport?.preflight;
@@ -1790,6 +2035,17 @@ export function buildSyncDiagnosticReportText(params: {
     );
   }
 
+  if (params.probeReport) {
+    lines.push(`- 쓰기 권한 정밀 진단 (${params.probeReport.ranAt}): ${params.probeReport.conclusion}`);
+    for (const p of params.probeReport.probes) {
+      const cleanupPart =
+        p.status === 'pass' ? ` | cleanup=${p.cleanedUp ? 'ok' : `fail(${p.cleanupError || 'unknown'})`}` : '';
+      const errPart =
+        p.status === 'fail' ? ` | code=${p.errorCode || 'unknown'} | msg=${p.errorMessage || ''}` : '';
+      lines.push(`  * [${p.id}] ${p.label} | path=${p.path} | status=${p.status}${cleanupPart}${errPart}`);
+    }
+  }
+
   if (params.consoleError) {
     lines.push(`- 작업 오류: ${params.consoleError}`);
   }
@@ -1814,8 +2070,13 @@ export function buildSyncDiagnosticReportText(params: {
 async function getDocPreferServer(ref: DocumentReference): Promise<DocumentSnapshot> {
   try {
     return await getDocFromServer(ref);
-  } catch {
-    return getDoc(ref);
+  } catch (err) {
+    const code = extractFirestoreErrorCode(err);
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'unavailable' || msg.toLowerCase().includes('offline')) {
+      return getDoc(ref);
+    }
+    throw err;
   }
 }
 

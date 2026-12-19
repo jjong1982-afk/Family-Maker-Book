@@ -17,7 +17,7 @@ export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
 export const SUPER_ADMIN_EMAIL = 'jjong1982@gmail.com';
 export const ADMIN_EMAIL = SUPER_ADMIN_EMAIL;
-export const CLIENT_BUILD_TAG = '2026.12.19-sync-diag-v3';
+export const CLIENT_BUILD_TAG = '2026.12.19-sync-diag-v4';
 
 export interface HostingEnvironmentInfo {
   origin: string;

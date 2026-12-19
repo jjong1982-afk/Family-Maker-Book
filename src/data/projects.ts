@@ -1452,16 +1452,28 @@ export function sanitizeProjectId(raw: string): string {
 export function getSafeExternalUrl(rawUrl?: string): string {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return '';
-  return trimmed.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase());
+  if (!/^https?:\/\//i.test(trimmed) || /[\u0000-\u001f\u007f\s]/.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
 }
 
 export function getSafeImageSrc(rawUrl?: string): string {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
-  if (/^\/[^/]/.test(trimmed)) return trimmed;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return '';
+  if (/^\/[^/]/.test(trimmed)) {
+    if (trimmed.includes('..') || trimmed.includes('\\')) return '';
+    return trimmed;
+  }
   if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase());
+    return getSafeExternalUrl(trimmed);
   }
   if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
     return trimmed.replace(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i, (prefix) =>
@@ -1488,8 +1500,8 @@ export function normalizeScreenshots(raw: unknown): ProjectScreenshot[] {
     if (!item || typeof item !== 'object') continue;
     const obj = item as Partial<ProjectScreenshot>;
     if (typeof obj.dataUrl !== 'string' || !obj.dataUrl.trim()) continue;
-    const normalizedUrl = normalizeAssetUrl(obj.dataUrl).slice(0, 700000);
-    if (!normalizedUrl) continue;
+    const normalizedUrl = normalizeAssetUrl(obj.dataUrl);
+    if (!normalizedUrl || normalizedUrl.length > 700000) continue;
     const shot: ProjectScreenshot = {
       id: sanitizeProjectId(typeof obj.id === 'string' && obj.id ? obj.id : `shot-${idx + 1}`),
       dataUrl: normalizedUrl,
@@ -1523,22 +1535,35 @@ export function isPublicDeployLinkPrivate(project: {
   );
 }
 
-export function sanitizePublicProject<T extends PortfolioProject>(project: T): T {
-  const safeLink = getSafeExternalUrl(project.link);
-  const safePending = getSafeExternalUrl(project.pendingUrl);
-  if (!isPublicDeployLinkPrivate(project)) {
-    if (safeLink === project.link && safePending === (project.pendingUrl || '')) return project;
-    return {
-      ...project,
-      link: safeLink,
-      pendingUrl: safePending,
-    };
-  }
+export function sanitizePublicProject(project: PortfolioProject): PortfolioProject {
+  const hideLink = isPublicDeployLinkPrivate(project);
+  const safeLink = hideLink ? '' : getSafeExternalUrl(project.link);
+  const safePending = hideLink ? '' : getSafeExternalUrl(project.pendingUrl);
   return {
-    ...project,
-    link: '',
-    pendingUrl: '',
-    linkNote: '실사용 중이라 배포 주소는 비공개입니다',
+    id: project.id,
+    number: project.number,
+    name: project.name,
+    category: project.category,
+    filterGroup: project.filterGroup,
+    builder: project.builder,
+    creator: project.creator,
+    type: project.type,
+    status: project.status,
+    theme: project.theme,
+    visualLabel: project.visualLabel,
+    visualCaption: project.visualCaption,
+    summary: project.summary,
+    purpose: project.purpose,
+    highlights: project.highlights,
+    tags: project.tags,
+    tools: project.tools,
+    link: safeLink,
+    ...(safePending ? { pendingUrl: safePending } : {}),
+    linkNote: hideLink ? '실사용 중이라 배포 주소는 비공개입니다' : project.linkNote,
+    startedAt: project.startedAt,
+    updatedAt: project.updatedAt,
+    safetyOrCheckNote: '',
+    screenshots: normalizeScreenshots(project.screenshots),
   };
 }
 

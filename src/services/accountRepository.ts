@@ -14,9 +14,11 @@ import {
   Timestamp,
   Unsubscribe,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, extractFirestoreErrorCode, handleFirestoreError, OperationType } from '../lib/firebase';
 import { isAdminUser } from './projectRepository';
 import { AccountRecord, sanitizeAccountId } from '../utils/accountDirectory';
+
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isFirestoreTimestamp(val: unknown): val is Timestamp {
   return (
@@ -28,8 +30,13 @@ function isFirestoreTimestamp(val: unknown): val is Timestamp {
 async function getDocPreferServer(ref: DocumentReference): Promise<DocumentSnapshot> {
   try {
     return await getDocFromServer(ref);
-  } catch {
-    return getDoc(ref);
+  } catch (err) {
+    const code = extractFirestoreErrorCode(err);
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'unavailable' || msg.toLowerCase().includes('offline')) {
+      return getDoc(ref);
+    }
+    throw err;
   }
 }
 
@@ -90,13 +97,22 @@ export async function saveAccountRecord(
   user: User
 ): Promise<void> {
   const cleanEmail = record.email.trim().toLowerCase();
-  if (cleanEmail.length < 3 || !cleanEmail.includes('@')) {
+  if (cleanEmail.length < 3 || cleanEmail.length > 120 || !EMAIL_FORMAT_REGEX.test(cleanEmail)) {
     throw new Error('올바른 계정 이메일 주소를 입력해 주세요.');
+  }
+  const cleanRecovery = (record.recoveryEmail || '').trim().toLowerCase();
+  if (cleanRecovery && (cleanRecovery.length > 120 || !EMAIL_FORMAT_REGEX.test(cleanRecovery))) {
+    throw new Error('올바른 복구 이메일 주소를 입력해 주세요.');
   }
 
   const cleanId = sanitizeAccountId(record.id || cleanEmail);
   const docRef = doc(db, 'accounts', cleanId);
-  const existingSnap = await getDocPreferServer(docRef);
+  let existingSnap: DocumentSnapshot;
+  try {
+    existingSnap = await getDocPreferServer(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `accounts/${cleanId}`);
+  }
   const existingData = existingSnap.exists()
     ? (existingSnap.data() as Record<string, unknown>)
     : undefined;

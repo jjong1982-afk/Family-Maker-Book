@@ -64,10 +64,10 @@ export default function App() {
 
   const [selectedFilter, setSelectedFilter] = useState<FilterOption>('주니어 빌더');
   const [searchQuery, setSearchQuery] = useState('');
-  const initialDeepLinkId = useMemo(
-    () => new URLSearchParams(window.location.search).get('app')?.trim() || '',
-    []
-  );
+  const initialDeepLinkId = useMemo(() => {
+    const raw = new URLSearchParams(window.location.search).get('app')?.trim() || '';
+    return /^[a-zA-Z0-9_-]{1,128}$/.test(raw) ? raw : '';
+  }, []);
   const deepLinkHandledRef = useRef(false);
   const [detailProject, setDetailProject] = useState<PortfolioProject | null>(null);
   const [lightboxState, setLightboxState] = useState<{
@@ -450,7 +450,7 @@ export default function App() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-mono font-bold underline hover:text-[#1c1b19]"
                 >
-                  <span>Firebase Auth 승인 도메인 설정 열기 (parksuna278)</span>
+                  <span>Firebase Auth 승인 도메인 설정 열기</span>
                   <ArrowUpRight className="h-3 w-3" />
                 </a>
                 <button

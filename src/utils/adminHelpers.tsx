@@ -20,11 +20,12 @@ export function getSafeDeployUrl(rawUrl?: string): string | null {
 export function renderTextWithClickableUrls(text: string) {
   const parts = text.split(/(https?:\/\/[^\s)<>]+)/g);
   return parts.map((part, idx) => {
-    if (/^https?:\/\/[^\s)<>]+$/i.test(part)) {
+    const safeUrl = /^https?:\/\/[^\s)<>]+$/i.test(part) ? getSafeExternalUrl(part) : '';
+    if (safeUrl) {
       return (
         <a
-          key={`${idx}-${part}`}
-          href={part}
+          key={`${idx}-${safeUrl}`}
+          href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-0.5 font-mono text-[#92361e] underline decoration-[#92361e]/40 hover:text-[#b24d33] break-all"
@@ -110,7 +111,23 @@ export function createBlankProject(nextNumber: string): ManagedProject {
   };
 }
 
+const ALLOWED_UPLOAD_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]);
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const MAX_DATA_URL_LENGTH = 700000;
+
 export async function compressImageToDataUrl(file: File): Promise<string> {
+  if (!ALLOWED_UPLOAD_MIME_TYPES.has(file.type.toLowerCase())) {
+    throw new Error('PNG, JPEG, WebP, GIF 형식의 이미지 파일만 업로드할 수 있습니다.');
+  }
+  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('이미지 파일 크기는 최대 15MB까지 허용됩니다.');
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
@@ -120,6 +137,10 @@ export async function compressImageToDataUrl(file: File): Promise<string> {
       img.onload = () => {
         const maxDim = 1080;
         let { width, height } = img;
+        if (width <= 0 || height <= 0) {
+          reject(new Error('유효하지 않은 이미지 크기입니다.'));
+          return;
+        }
         if (width > maxDim || height > maxDim) {
           const ratio = Math.min(maxDim / width, maxDim / height);
           width = Math.round(width * ratio);
@@ -134,7 +155,15 @@ export async function compressImageToDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
+        let dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        if (dataUrl.length > MAX_DATA_URL_LENGTH) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+        }
+        if (dataUrl.length > MAX_DATA_URL_LENGTH) {
+          reject(new Error('압축 후에도 이미지가 너무 큽니다. 더 작은 이미지를 선택해 주세요.'));
+          return;
+        }
+        resolve(dataUrl);
       };
       img.src = String(reader.result || '');
     };

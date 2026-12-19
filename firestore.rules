@@ -52,12 +52,19 @@ service cloud.firestore {
         (data[field] is string && data[field].size() <= maxLen);
     }
 
+    function isEmailStr(val) {
+      return val is string &&
+        val.size() >= 3 &&
+        val.size() <= 120 &&
+        val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
     function isSafeHttpOrEmpty(data, field, maxLen) {
       return !(field in data) ||
         data[field] == '' ||
         (data[field] is string &&
           data[field].size() <= maxLen &&
-          data[field].matches('^https?://.*'));
+          data[field].matches('^https?://[^\\s]+$'));
     }
 
     function isStrList(data, field, maxItems) {
@@ -80,9 +87,10 @@ service cloud.firestore {
               data.screenshots[0].dataUrl is string &&
               data.screenshots[0].dataUrl.size() <= 700000 &&
               ((data.screenshots[0].dataUrl.matches('^/.*') &&
-                !data.screenshots[0].dataUrl.matches('^//.*')) ||
-                data.screenshots[0].dataUrl.matches('^https?://.*') ||
-                data.screenshots[0].dataUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,.*')) &&
+                !data.screenshots[0].dataUrl.matches('^//.*') &&
+                !data.screenshots[0].dataUrl.matches('.*\\.\\..*')) ||
+                data.screenshots[0].dataUrl.matches('^https?://[^\\s]+$') ||
+                data.screenshots[0].dataUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$')) &&
               (!('label' in data.screenshots[0]) || (data.screenshots[0].label is string && data.screenshots[0].label.size() <= 60)) &&
               (!('caption' in data.screenshots[0]) || (data.screenshots[0].caption is string && data.screenshots[0].caption.size() <= 300)) &&
               (!('layout' in data.screenshots[0]) || data.screenshots[0].layout in ['card', 'tall-mobile', 'tall-desktop']))));
@@ -183,9 +191,10 @@ service cloud.firestore {
         data.id == accountId &&
         data.id.matches('^[a-zA-Z0-9_-]+$') &&
         isReqStr(data, 'email', 3, 120) &&
+        isEmailStr(data.email) &&
         isOptStr(data, 'label', 80) &&
         isOptStr(data, 'phoneNumber', 40) &&
-        isOptStr(data, 'recoveryEmail', 120) &&
+        (!( 'recoveryEmail' in data) || data.recoveryEmail == '' || isEmailStr(data.recoveryEmail)) &&
         isStrList(data, 'platforms', 10) &&
         isOptStr(data, 'note', 2000) &&
         isReqStr(data, 'ownerUid', 1, 128) &&
@@ -290,6 +299,7 @@ service cloud.firestore {
         incoming().keys().hasAll(['email', 'role']) &&
         incoming().keys().hasOnly(['email', 'role']) &&
         isReqStr(incoming(), 'email', 3, 120) &&
+        isEmailStr(incoming().email) &&
         incoming().role == 'admin';
       allow delete: if isValidId(userId) && isSuperAdmin();
     }

@@ -7,13 +7,16 @@ import {
   ChevronUp,
   Copy,
   RefreshCw,
+  Stethoscope,
   X,
 } from 'lucide-react';
 import { parseFirestoreErrorInfo } from '../lib/firebase';
 import {
   buildSyncDiagnosticReportText,
   buildSyncEnvironmentSnapshot,
+  runWriteRuleDiagnosticProbe,
   SyncReport,
+  WriteProbeReport,
 } from '../services/projectRepository';
 
 interface SyncDiagnosticBannerProps {
@@ -41,6 +44,18 @@ export function SyncDiagnosticBanner({
 }: SyncDiagnosticBannerProps) {
   const errorDetails = syncReport?.errorDetails ?? [];
   const [expanded, setExpanded] = useState(errorDetails.length > 0 && errorDetails.length <= 3);
+  const [isProbing, setIsProbing] = useState(false);
+  const [probeReport, setProbeReport] = useState<WriteProbeReport | null>(null);
+
+  const handleRunProbe = async () => {
+    setIsProbing(true);
+    try {
+      const report = await runWriteRuleDiagnosticProbe(user);
+      setProbeReport(report);
+    } finally {
+      setIsProbing(false);
+    }
+  };
 
   const env = useMemo(
     () => syncReport?.environment ?? buildSyncEnvironmentSnapshot(user),
@@ -81,8 +96,9 @@ export function SyncDiagnosticBanner({
         syncReport,
         syncError,
         consoleError,
+        probeReport,
       }),
-    [user, syncReport, syncError, consoleError]
+    [user, syncReport, syncError, consoleError, probeReport]
   );
 
   const fmtReadBadge = (
@@ -135,7 +151,17 @@ export function SyncDiagnosticBanner({
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <button
             type="button"
-            disabled={isSyncing}
+            disabled={isProbing || isSyncing}
+            onClick={() => void handleRunProbe()}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[#d6a298] bg-[#92361e] px-2.5 py-1 text-[11px] font-semibold text-[#ffffff] hover:bg-[#7b2d19] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Stethoscope className={`h-3 w-3 shrink-0 ${isProbing ? 'animate-pulse' : ''}`} />
+            <span>{isProbing ? '규칙 진단 중...' : '쓰기 권한 정밀 진단 실행'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isSyncing || isProbing}
             onClick={() => void onRetrySync()}
             className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[#d6a298] bg-[#ffffff] px-2.5 py-1 text-[11px] font-semibold text-[#92361e] hover:bg-[#f8e7e3] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
           >
@@ -171,6 +197,59 @@ export function SyncDiagnosticBanner({
           </button>
         </div>
       </div>
+
+      {/* Step-by-Step Write Rule Diagnostic Probe Output */}
+      {probeReport && (
+        <div className="border-b border-[#eed2cc] bg-[#fffaf8] px-4 py-2.5 text-[11px] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="font-bold text-[#1c1b19]">
+              쓰기 권한 단계별 진단 결과
+            </strong>
+            <span className="font-mono text-[10px] text-[#8a726c]">
+              {probeReport.ranAt}
+            </span>
+          </div>
+          <p className="text-[#92361e] font-medium leading-relaxed break-words">
+            결론: {probeReport.conclusion}
+          </p>
+          <div className="divide-y divide-[#f2ded9] border-t border-[#f2ded9]">
+            {probeReport.probes.map((probe) => (
+              <div
+                key={probe.id}
+                className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <span className="font-mono font-semibold text-[#1c1b19]">
+                    {probe.label}
+                  </span>
+                  {probe.status === 'fail' && probe.errorMessage && (
+                    <p className="font-mono text-[10px] text-[#92361e] break-all">
+                      {probe.errorCode ? `[${probe.errorCode}] ` : ''}
+                      {probe.errorMessage}
+                    </p>
+                  )}
+                  {probe.status === 'pass' && probe.cleanedUp === false && (
+                    <p className="font-mono text-[10px] text-[#92361e] break-all">
+                      임시 문서 정리 실패: {probe.cleanupError}
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={`font-mono text-[10px] font-bold shrink-0 ${
+                    probe.status === 'pass' ? 'text-[#41594c]' : 'text-[#92361e]'
+                  }`}
+                >
+                  {probe.status === 'pass'
+                    ? probe.cleanedUp
+                      ? '통과 (정리 완료)'
+                      : '통과 (정리 필요)'
+                    : '거부됨'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Environment & Identity Snapshot Grid */}
       <div className="grid grid-cols-1 gap-x-6 gap-y-2 px-4 py-2.5 text-[11px] sm:grid-cols-3">

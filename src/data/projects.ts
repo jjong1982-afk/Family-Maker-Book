@@ -1382,6 +1382,109 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
     ],
   },
+  {
+    id: 'moko-charge',
+    number: 'J-07',
+    name: '모코충전 (MOKO CHARGE)',
+    category: 'GAME · PIXEL PET',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '실시간 기기 연동 레트로 픽셀 펫 웹 앱',
+    status: '라이브 배포 중 · AI Studio 퍼블리시',
+    theme: 'zami',
+    publishPlatform: 'AI Studio',
+    aiStudioAccount: 'kimhagyeong2@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: 'kimhagyeong2@gmail.com',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · AI Studio & Firebase 계정: kimhagyeong2@gmail.com · AI Studio 라이브 배포(https://battery-pet.ai.studio/) · Google 로그인 클라우드 저장(진행도·도감·코인) 및 홈 화면 추가(PWA) 지원',
+    isPublished: true,
+    visualLabel: 'MOKO CHARGE',
+    visualCaption: '배터리 연동 픽셀 펫 · 미니게임 & 보스전',
+    summary:
+      '내 기기의 배터리 잔량, 충전 여부, 낮·저녁·밤 시간대와 알림 상태에 실시간으로 반응하는 레트로 픽셀아트 펫 육성 게임입니다. 알을 부화해 스타터 3종을 키우고, 코인 없이 즐기는 커스텀 펫 조합과 미니게임 2종, 배터리 조건부 보스전, 100종 뽑기·도감·변이 시스템까지 한 화면에 담은 모바일 친화 PWA 웹 앱입니다.',
+    purpose:
+      '매일 보는 배터리 잔량과 충전 습관을 즐거운 게임 요소로 바꿔 보기 위해 주니어 빌더가 직접 기획·제작했습니다. 가볍게 접속해 알을 부화하고 짧은 미니게임을 즐기며, Google 로그인으로 다른 기기에서도 내 펫과 도감을 이어서 키울 수 있도록 구성했습니다.',
+    highlights: [
+      '실시간 기기 환경 연동: 배터리 잔량, 충전 상태, 낮·저녁·밤 시간대, 알림 개수에 따라 환경과 보상이 달라지며 시뮬레이션 패널로 다양한 조건을 즉시 체험 가능',
+      '첫 알 부화 & 무료 커스텀 펫: 알을 3번 터치해 볼트 슬라임·섀도우 캣·클라우드 버니 중 하나를 부화하고, 코인 없이 바디·눈·장식·색상·오라와 특화 패시브를 조합해 장착',
+      '미니게임 2종 (알림 방울 · 전압 서지): 물리 충돌로 방울을 터뜨리는 알림 방울(1x/2x/스팸)과 초록·황금 구간을 노리는 타이밍 캐치 전압 서지로 코인·EXP·공명 파편 수집',
+      '조건부 보스전 & 100종 도감·변이: 배터리 10% 미만의 심연의 저전력 보스와 90% 이상의 만충 보스에 도전하고, 일일 무료 캡슐·30회 확정 천장 뽑기로 일반·시크릿·커스텀 펫을 수집해 Lv.100 각성과 10종 변이까지 육성',
+    ],
+    tags: ['픽셀펫', '레트로게임', '배터리연동', '주니어빌더', 'PWA'],
+    tools: ['AI Studio', 'Gemini', 'Firebase', 'React'],
+    link: 'https://battery-pet.ai.studio/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 7장 보기)',
+    startedAt: '2026.12.19',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'AI Studio 라이브 주소(battery-pet.ai.studio) 및 편집 스크린샷 7장 연결 완료 · AI Studio/Firebase 계정(kimhagyeong2) 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'moko-cover',
+        dataUrl: '/assets/aistudio/moko_charge_cover.webp',
+        label: '대표 미리보기',
+        caption:
+          '모코충전 (MOKO CHARGE) 핵심 화면 3종 한눈에 보기 — 시작·로그인, 클라우드 버니 대시보드, 전압 서지 타이밍 미니게임',
+        layout: 'card',
+      },
+      {
+        id: 'moko-home',
+        dataUrl: '/assets/aistudio/moko_charge_home.webp',
+        label: '시작 · 로그인',
+        caption:
+          '모코충전 메인 화면 — 픽셀 펫 프리뷰, 홈 화면 추가(PWA), Google 로그인 클라우드 저장 및 최초 로그인 +500 코인 안내',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'moko-hatch',
+        dataUrl: '/assets/aistudio/moko_charge_hatch.webp',
+        label: '첫 번째 알 부화',
+        caption:
+          '첫 알 부화 화면 — 알 3회 터치 부화 및 스타터 3종(볼트 슬라임 · 섀도우 캣 · 클라우드 버니) 보너스 안내',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'moko-dash',
+        dataUrl: '/assets/aistudio/moko_charge_dash.webp',
+        label: '펫 대시보드',
+        caption:
+          '메인 육성 대시보드 — 클라우드 버니 Lv.1, 슬롯 A/B, 실시간 배터리 72%·낮 연동, 시뮬레이션 패널 및 5개 게임 탭',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'moko-bubbles',
+        dataUrl: '/assets/aistudio/moko_charge_bubbles.webp',
+        label: '알림 방울 게임',
+        caption:
+          '미니게임 1 알림 방울 — 물리 충돌로 파랑(1x)·노랑(2x) 방울을 터뜨리고 빨강 스팸 방울을 피하는 플레이 화면',
+        layout: 'card',
+      },
+      {
+        id: 'moko-surge',
+        dataUrl: '/assets/aistudio/moko_charge_surge.webp',
+        label: '전압 서지 게임',
+        caption:
+          '미니게임 2 전압 서지 — 커서가 초록·황금 구간에 닿을 때 탭/스페이스로 맞추고 10콤보 이상 공명 파편을 얻는 타이밍 캐치',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'moko-gacha',
+        dataUrl: '/assets/aistudio/moko_charge_gacha.webp',
+        label: '100종 뽑기 캡슐',
+        caption:
+          '캐릭터 100종 캡슐 머신 — 확률 정보 확인, 영웅 확정 천장(0/30), 일일 무료 캡슐 및 1회·10연차 뽑기',
+        layout: 'tall-mobile',
+      },
+    ],
+  },
 ];
 
 export function inferCreator(builder: string, explicitCreator?: string): CreatorType {

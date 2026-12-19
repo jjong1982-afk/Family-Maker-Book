@@ -586,6 +586,58 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'moko-charge':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg
+            viewBox="0 0 40 40"
+            className="h-full w-full"
+            shapeRendering="crispEdges"
+          >
+            <defs>
+              <linearGradient id="mokoBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#232038" />
+                <stop offset="100%" stopColor="#110f1c" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#mokoBg)" />
+            {/* Pixel inner frame glow */}
+            <rect
+              x="4"
+              y="4"
+              width="32"
+              height="32"
+              rx="5"
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="1.4"
+              strokeOpacity="0.65"
+            />
+            {/* Tiny golden lightning spark top-right */}
+            <rect x="27" y="10" width="2" height="2" fill="#facc15" />
+            <rect x="25" y="12" width="2" height="2" fill="#fde047" />
+            <rect x="29" y="12" width="2" height="2" fill="#fde047" />
+            <rect x="27" y="14" width="2" height="2" fill="#facc15" />
+            {/* Tiny antenna spark top */}
+            <rect x="19" y="8" width="2" height="2" fill="#fde047" />
+            <rect x="17" y="10" width="2" height="2" fill="#38bdf8" />
+            {/* Pixel blue slime body */}
+            <rect x="16" y="14" width="8" height="2" fill="#0c4a6e" />
+            <rect x="13" y="16" width="14" height="2" fill="#0ea5e9" />
+            <rect x="11" y="18" width="18" height="8" fill="#38bdf8" />
+            <rect x="12" y="18" width="4" height="3" fill="#bae6fd" />
+            <rect x="10" y="26" width="20" height="3" fill="#0284c7" />
+            <rect x="12" y="29" width="16" height="2" fill="#075985" />
+            {/* Cute eyes & rosy pixel cheeks */}
+            <rect x="14" y="21" width="3" height="2" fill="#0f172a" />
+            <rect x="23" y="21" width="3" height="2" fill="#0f172a" />
+            <rect x="12" y="23" width="2" height="1.8" fill="#fb7185" />
+            <rect x="26" y="23" width="2" height="1.8" fill="#fb7185" />
+            <rect x="18" y="23" width="4" height="1.5" fill="#0c4a6e" />
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

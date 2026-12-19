@@ -531,6 +531,61 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'gogimill-junghwasan':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="gogiMillBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#1e6b50" />
+                <stop offset="100%" stopColor="#0d3526" />
+              </linearGradient>
+              <radialGradient id="gogiMillEmber" cx="0.5" cy="0.55" r="0.48">
+                <stop offset="0%" stopColor="#fbbf24" />
+                <stop offset="52%" stopColor="#ea580c" />
+                <stop offset="100%" stopColor="#7f1d1d" />
+              </radialGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#gogiMillBg)" />
+            {/* Millstone outer ring with carved notch ticks (방앗간) */}
+            <circle
+              cx="20"
+              cy="20.5"
+              r="12.6"
+              fill="#1c1917"
+              stroke="#f5e6d3"
+              strokeWidth="1.6"
+            />
+            <circle
+              cx="20"
+              cy="20.5"
+              r="10.2"
+              fill="none"
+              stroke="#d6b48c"
+              strokeWidth="1.4"
+              strokeDasharray="2.2 2.95"
+            />
+            {/* Glowing charcoal fire pit core (숯불) */}
+            <circle cx="20" cy="20.5" r="7.4" fill="url(#gogiMillEmber)" />
+            {/* Subtle flame crest */}
+            <path
+              d="M20.2 14.3c.6 1.8-1 2.7-1.7 3.8-.8 1.2-.8 2.8.2 3.8.9.9 2.6.9 3.4-.1.9-1.1.7-2.6-.3-3.7-.3.7-.7 1.1-1.1 1.2.1-1.6.4-3.1-.5-5z"
+              fill="#fef3c7"
+              fillOpacity="0.92"
+            />
+            {/* Cast-iron grill grate bars across the embers */}
+            <path
+              d="M13.2 18.2h13.6M12.7 21h14.6M13.5 23.8h13"
+              stroke="#1c1917"
+              strokeWidth="1.45"
+              strokeLinecap="round"
+            />
+            {/* Subtle warm highlight dot on rim representing millstone pivot */}
+            <circle cx="20" cy="7.9" r="1.4" fill="#f5e6d3" />
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

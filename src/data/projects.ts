@@ -1279,6 +1279,109 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
     ],
   },
+  {
+    id: 'gogimill-junghwasan',
+    number: 'S-11',
+    name: '고기굽는방앗간 전주중화산점',
+    category: 'LOCAL · AI-NATIVE WEB',
+    filterGroup: '웹 앱',
+    builder: '수석 빌더 (Lead Builder)',
+    creator: 'me',
+    type: 'AI 검색 대응 매장 통합 웹 앱 (GEO/AEO · PWA)',
+    status: '라이브 배포 중 · Vercel 퍼블리시',
+    theme: 'study',
+    publishPlatform: 'Vercel',
+    aiStudioAccount: 'songjung1011201@gmail.com',
+    githubAccount: 'jjong1982@gmail.com',
+    vercelAccount: 'jjong1982@gmail.com',
+    firebaseAccount: 'songjung1011201@gmail.com',
+    googleAccount: 'jjong1982@gmail.com',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: 'gogimill-junghwasan-pwa',
+    firebaseProjectId: '',
+    architectureNote:
+      '수석 빌더 제작 · AI Studio & Firebase 계정: songjung1011201@gmail.com · GitHub · Vercel · Gemini 계정: jjong1982@gmail.com · Vercel 라이브(https://gogimill-junghwasan-pwa.vercel.app/) PWA 배포 · 관리자(/admin) 승인 계정(jjong1982@gmail.com) Google 인증 + VITE_ADMIN_EMAIL_HASH 해시 검증 및 Firestore 보안 규칙 적용 · 실제 스마트콜 회선 착신 제어는 네이버 스마트콜 관리화면에서 별도 설정 · JSON-LD & /llms.txt GEO/AEO 동기화',
+    isPublished: true,
+    visualLabel: 'GOGIMILL JUNGHWASAN',
+    visualCaption: '방앗간 세트 · 무료 콜키지 · 공영주차장 & ARS',
+    summary:
+      '전주 중화산동 고기굽는방앗간의 세트·단품 메뉴, 1,500원 주류·무료 콜키지 정책, 공영주차장 위치, ARS·리뷰·FAQ까지 한 번에 보고 바로 전화·예약으로 이어지는 모바일 최적화 PWA 웹앱입니다. AI가 AI를 검색해 매장을 추천하는 시대(GEO/AEO)에 맞춰 구조화 데이터와 /llms.txt 문맥을 동기화하고, 관리자(/admin) 워크플로우와 데이터 안정성까지 함께 설계했습니다.',
+    purpose:
+      '고기싸롱 전주삼천평화점과 같은 맥락에서, 첫 방문 손님·가족 외식·회식 모임·자차 방문객이 필요한 핵심 정보만 빠르게 확인하고 바로 예약·문의로 이어지게 하기 위해 수석 빌더가 제작했습니다. 동시에 운영자가 실제 매장 정보·리뷰·소식·FAQ를 안전하게 관리하면 검색엔진과 AI 답변에도 동일한 정보가 일관되게 반영되도록 구성했습니다.',
+    highlights: [
+      '핵심 정책 & 이용 정보 즉시 확인: 연중무휴 12:00~24:00(브레이크타임 없음, 마지막 입장 22:30, 라스트오더 23:00), 주류 필수 아님, 무료 콜키지(병 수·주류 제한 없음), 소주·맥주·음료 1,500원 정책을 한눈에 정리',
+      '전화·ARS·주차 안내 통합: 스마트콜(0507-1382-4292)·대표번호(063-221-4292) 연결, ARS 안내 멘트 미리보기, 근영여고 앞(약 200m)·이중본 뒤(약 570m) 공영주차장 안내를 한 흐름으로 연결',
+      '메뉴·4:3 갤러리·리뷰·FAQ 아카이브: 방앗간 A·B·C 세트와 단품·사이드 메뉴, 4:3 비율로 정돈된 매장·메뉴 사진, 방문자 리뷰 시드(50건)·소식지(10건)·문의 대응 FAQ(16개) 구성',
+      'AI 검색(GEO/AEO) 구조화 & 보안 관리자(/admin): JSON-LD 구조화 데이터와 /llms.txt·메타 태그 동기화, Google 인증·해시 검증(VITE_ADMIN_EMAIL_HASH) 및 Firestore 규칙 기반의 안전한 매장 운영 지원',
+    ],
+    tags: ['AI검색최적화', 'GEO·AEO', '매장웹앱', '무료콜키지', 'PWA'],
+    tools: ['AI Studio', 'Gemini', 'Firebase', 'React', 'Tailwind CSS', 'Vercel'],
+    link: 'https://gogimill-junghwasan-pwa.vercel.app/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 7장 보기)',
+    startedAt: '2026.12.19',
+    updatedAt: '',
+    safetyOrCheckNote:
+      'Vercel 라이브 주소(gogimill-junghwasan-pwa.vercel.app) 및 편집 스크린샷 7장 연결 완료 · AI Studio/Firebase(songjung1011201) · GitHub/Vercel/Gemini(jjong1982) 비공개 /apps 격리 · 스마트콜 실제 착신 설정은 네이버 스마트콜 관리화면에서 별도 관리',
+    screenshots: [
+      {
+        id: 'gogimill-home',
+        dataUrl: '/assets/aistudio/gogimill_home.webp',
+        label: '메인 홈 · 핵심 요약',
+        caption:
+          '고기굽는방앗간 전주중화산점 메인 홈 — 프리미엄 숯불구이 히어로 배너, 스마트콜·네이버 예약, 영업시간·세트·1,500원 주류·공영주차장 핵심 요약',
+        layout: 'card',
+      },
+      {
+        id: 'gogimill-menu-sets',
+        dataUrl: '/assets/aistudio/gogimill_menu_sets.webp',
+        label: '메뉴판 · 방앗간 세트',
+        caption:
+          '방앗간 A·B·C 세트 메뉴판 — 셀프바·결제·무료 콜키지 정책 안내, 카테고리 필터, 세트별 중량·구성과 가격 카드',
+        layout: 'card',
+      },
+      {
+        id: 'gogimill-menu-pork',
+        dataUrl: '/assets/aistudio/gogimill_menu_pork.webp',
+        label: '메뉴판 · 주류/돼지',
+        caption:
+          '소주·맥주·음료 1,500원 및 무료 콜키지 안내 카드와 300g 정량 삼겹살·목살 단품 메뉴 구성',
+        layout: 'card',
+      },
+      {
+        id: 'gogimill-menu-special',
+        dataUrl: '/assets/aistudio/gogimill_menu_special.webp',
+        label: '메뉴판 · 특수부위',
+        caption:
+          'LA돈갈비·참나무 훈제막창·닭발 등 인기 특수부위 및 양념 메뉴의 4:3 사진·원산지/알레르기·가격 카드',
+        layout: 'card',
+      },
+      {
+        id: 'gogimill-gallery',
+        dataUrl: '/assets/aistudio/gogimill_gallery.webp',
+        label: '매장 · 상차림 갤러리',
+        caption:
+          '고기굽는방앗간 전주중화산점 갤러리 — 실제 방앗간 A세트 상차림과 백제대로 254 매장 코너 외관·정면 출입구 사진',
+        layout: 'card',
+      },
+      {
+        id: 'gogimill-reviews',
+        dataUrl: '/assets/aistudio/gogimill_reviews.webp',
+        label: '방문자 리뷰 (50건)',
+        caption:
+          '방문자 리뷰 아카이브 — 평균 평점 5.0 · 등록 리뷰 50건 시드와 네이버·카카오·방문자 출처별 필터링 화면',
+        layout: 'card',
+      },
+      {
+        id: 'gogimill-directions',
+        dataUrl: '/assets/aistudio/gogimill_directions.webp',
+        label: '오시는 길 · 공영주차장',
+        caption:
+          '오시는 길 및 이용 안내 — 도로명 주소 복사, 지도·예약 링크, 근영여고 앞(200m)·이중본 뒤(570m) 공영주차장 및 스마트콜 연결',
+        layout: 'card',
+      },
+    ],
+  },
 ];
 
 export function inferCreator(builder: string, explicitCreator?: string): CreatorType {

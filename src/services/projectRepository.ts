@@ -364,6 +364,7 @@ export interface SyncReport {
   errorDetails: SyncErrorDetail[];
   environment: SyncEnvironmentSnapshot;
   preflight?: SyncPreflightDiagnostics;
+  writeProbe?: WriteProbeReport;
 }
 
 const SHOWCASE_REQUIRED_KEYS = [
@@ -1749,6 +1750,36 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
     }
   }
 
+  // Automatically run step-by-step write-rule probe ONCE when /apps create fails with
+  // permission-denied despite valid admin claims, successful server list/get, and zero schema errors.
+  let writeProbe: WriteProbeReport | undefined;
+  const shouldAutoProbe =
+    isAdminUser(user) &&
+    tokenClaims.claimEmailVerified !== false &&
+    appsReadResult.status.source === 'server' &&
+    errorDetails.some(
+      (item) =>
+        item.path.startsWith('apps/') &&
+        item.errorCode === 'permission-denied' &&
+        item.serverDocExists === false &&
+        (!item.schemaViolations || item.schemaViolations.length === 0)
+    );
+
+  if (shouldAutoProbe) {
+    try {
+      writeProbe = await runWriteRuleDiagnosticProbe(user, 'auto');
+    } catch (probeErr) {
+      writeProbe = {
+        ranAt: new Date().toISOString(),
+        trigger: 'auto',
+        conclusion: `자동 쓰기 권한 진단 실행 중 오류가 발생했습니다: ${
+          probeErr instanceof Error ? probeErr.message : String(probeErr)
+        }`,
+        probes: [],
+      };
+    }
+  }
+
   return {
     recoveredFromLocal,
     seededDefaults,
@@ -1757,6 +1788,7 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
     errorDetails,
     environment: env,
     preflight,
+    writeProbe,
   };
 }
 
@@ -1774,6 +1806,7 @@ export interface WriteProbeResult {
 
 export interface WriteProbeReport {
   ranAt: string;
+  trigger?: 'auto' | 'manual';
   conclusion: string;
   probes: WriteProbeResult[];
 }
@@ -1826,13 +1859,17 @@ async function runSingleCreateProbe(params: {
  * rejects /apps document creation. Every temporary probe document that succeeds
  * is immediately deleted.
  */
-export async function runWriteRuleDiagnosticProbe(user: User): Promise<WriteProbeReport> {
+export async function runWriteRuleDiagnosticProbe(
+  user: User,
+  trigger: 'auto' | 'manual' = 'manual'
+): Promise<WriteProbeReport> {
   const ranAt = new Date().toISOString();
   const probes: WriteProbeResult[] = [];
 
   if (!isAdminUser(user)) {
     return {
       ranAt,
+      trigger,
       conclusion: `현재 로그인 계정(${user.email || '알 수 없음'})이 최고 관리자(${ADMIN_EMAIL}, 이메일 인증 완료)가 아니어서 쓰기 진단을 실행할 수 없습니다.`,
       probes,
     };
@@ -1891,6 +1928,25 @@ export async function runWriteRuleDiagnosticProbe(user: User): Promise<WriteProb
     });
     probes.push(accountsMinimal);
 
+    // 4. Recheck public /showcase server read to confirm live connectivity during write denial
+    const showcaseCheck = await readCollectionStrict(collection(db, 'showcase'));
+    probes.push({
+      id: 'showcase-read-recheck',
+      label: '4) /showcase 공개 읽기 재확인',
+      path: 'showcase',
+      status: showcaseCheck.status.source === 'server' ? 'pass' : 'fail',
+      cleanedUp: true,
+      errorCode: showcaseCheck.status.errorCode ?? undefined,
+      errorMessage:
+        showcaseCheck.status.source === 'server'
+          ? undefined
+          : showcaseCheck.status.errorMessage ?? '서버 조회 실패',
+      note:
+        showcaseCheck.status.source === 'server'
+          ? `서버 조회 성공 (${showcaseCheck.status.count ?? 0}건)`
+          : undefined,
+    });
+
     let conclusion: string;
     if (minimalClientTs.status === 'pass') {
       conclusion =
@@ -1903,7 +1959,7 @@ export async function runWriteRuleDiagnosticProbe(user: User): Promise<WriteProb
         '/apps와 /accounts 최소 문서 생성이 모두 거부되었습니다. 대상 DB의 실제 배포 규칙과 로컬 firestore.rules가 다르거나 쓰기가 차단된 상태일 가능성이 매우 높습니다.';
     }
 
-    return { ranAt, conclusion, probes };
+    return { ranAt, trigger, conclusion, probes };
   }
 
   // If minimal /apps succeeded, isolate screenshots vs full payload
@@ -1997,7 +2053,7 @@ export async function runWriteRuleDiagnosticProbe(user: User): Promise<WriteProb
       '/apps 최소·스크린샷·전체 필드 생성이 모두 정상 통과했습니다! 이제 상단의 "다시 동기화"를 눌러 17개 앱 동기화를 진행해 보세요.';
   }
 
-  return { ranAt, conclusion, probes };
+  return { ranAt, trigger, conclusion, probes };
 }
 
 export function buildSyncDiagnosticReportText(params: {
@@ -2009,6 +2065,7 @@ export function buildSyncDiagnosticReportText(params: {
 }): string {
   const env = params.syncReport?.environment ?? buildSyncEnvironmentSnapshot(params.user);
   const preflight = params.syncReport?.preflight;
+  const effectiveProbe = params.probeReport ?? params.syncReport?.writeProbe ?? null;
   const lines = [
     '[Family Maker Book — 관리 콘솔 동기화 오류 진단 리포트]',
     `- 확인 시각: ${env.checkedAt}`,
@@ -2035,11 +2092,18 @@ export function buildSyncDiagnosticReportText(params: {
     );
   }
 
-  if (params.probeReport) {
-    lines.push(`- 쓰기 권한 정밀 진단 (${params.probeReport.ranAt}): ${params.probeReport.conclusion}`);
-    for (const p of params.probeReport.probes) {
+  if (effectiveProbe) {
+    const triggerLabel = effectiveProbe.trigger === 'auto' ? '자동' : '수동';
+    lines.push(
+      `- 쓰기 권한 정밀 진단 [${triggerLabel}] (${effectiveProbe.ranAt}): ${effectiveProbe.conclusion}`
+    );
+    for (const p of effectiveProbe.probes) {
       const cleanupPart =
-        p.status === 'pass' ? ` | cleanup=${p.cleanedUp ? 'ok' : `fail(${p.cleanupError || 'unknown'})`}` : '';
+        p.status === 'pass'
+          ? p.note
+            ? ` | note=${p.note}`
+            : ` | cleanup=${p.cleanedUp ? 'ok' : `fail(${p.cleanupError || 'unknown'})`}`
+          : '';
       const errPart =
         p.status === 'fail' ? ` | code=${p.errorCode || 'unknown'} | msg=${p.errorMessage || ''}` : '';
       lines.push(`  * [${p.id}] ${p.label} | path=${p.path} | status=${p.status}${cleanupPart}${errPart}`);

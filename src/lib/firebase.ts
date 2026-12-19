@@ -17,7 +17,7 @@ export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
 export const SUPER_ADMIN_EMAIL = 'jjong1982@gmail.com';
 export const ADMIN_EMAIL = SUPER_ADMIN_EMAIL;
-export const CLIENT_BUILD_TAG = '2026.12.09-sync-diag-v2';
+export const CLIENT_BUILD_TAG = '2026.12.19-sync-diag-v3';
 
 export interface HostingEnvironmentInfo {
   origin: string;
@@ -41,7 +41,7 @@ export function detectHostingEnvironment(): HostingEnvironmentInfo {
     return {
       origin,
       hostname,
-      environmentLabel: 'AI Studio 개발 미리보기 (최신 코드)',
+      environmentLabel: 'AI Studio 개발 미리보기',
       isPotentiallyStaleHost: false,
     };
   }
@@ -49,16 +49,16 @@ export function detectHostingEnvironment(): HostingEnvironmentInfo {
     return {
       origin,
       hostname,
-      environmentLabel: 'AI Studio 공유 앱 URL (재배포 필요 여부 확인)',
-      isPotentiallyStaleHost: true,
+      environmentLabel: 'AI Studio 공유 앱 환경',
+      isPotentiallyStaleHost: false,
     };
   }
   if (lowerHost.includes('vercel.app')) {
     return {
       origin,
       hostname,
-      environmentLabel: 'Vercel 배포 URL (GitHub 최신 Push 반영 확인)',
-      isPotentiallyStaleHost: true,
+      environmentLabel: 'Vercel 배포 환경',
+      isPotentiallyStaleHost: false,
     };
   }
   return {

@@ -52,6 +52,8 @@ export function SyncDiagnosticBanner({
     [consoleError]
   );
 
+  const preflight = syncReport?.preflight;
+
   const primaryCauseHint = useMemo(() => {
     if (errorDetails.length > 0) {
       return errorDetails[0].probableCause;
@@ -60,16 +62,10 @@ export function SyncDiagnosticBanner({
       if (!parsedConsoleErr.authInfo.emailVerified) {
         return '로그인 계정의 이메일 인증이 확인되지 않았습니다.';
       }
-      if (env.isPotentiallyStaleHost) {
-        return `현재 ${env.hostname} 환경에서 구버전 빌드가 실행 중일 수 있습니다. 최신 빌드 반영 여부를 확인해 주세요.`;
-      }
-      return `대상 경로(${parsedConsoleErr.path || 'Firestore'}) 쓰기 작업(${parsedConsoleErr.operationType})이 보안 규칙에서 거부되었습니다.`;
+      return `대상 경로(${parsedConsoleErr.path || 'Firestore'}) 쓰기 작업(${parsedConsoleErr.operationType})이 보안 규칙에서 거부되었습니다. ID 토큰·스키마·규칙 배포 상태를 확인해 주세요.`;
     }
-    if (env.isPotentiallyStaleHost) {
-      return `현재 ${env.hostname} 환경이 최신 개발 코드와 다를 수 있습니다. AI Studio 개발 미리보기 또는 최신 배포본에서 다시 시도해 주세요.`;
-    }
-    return '보안 규칙, 로그인 계정, 또는 문서 메타데이터(ownerUid · createdAt) 불일치 여부를 아래 진단 항목에서 확인하세요.';
-  }, [errorDetails, parsedConsoleErr, env]);
+    return '보안 규칙 적용 상태, ID 토큰 클레임(email_verified), 또는 문서 메타데이터(ownerUid · createdAt) 불일치 여부를 아래 진단 항목에서 확인하세요.';
+  }, [errorDetails, parsedConsoleErr]);
 
   const summaryHeadline =
     consoleError && !parsedConsoleErr
@@ -88,6 +84,19 @@ export function SyncDiagnosticBanner({
       }),
     [user, syncReport, syncError, consoleError]
   );
+
+  const fmtReadBadge = (
+    label: string,
+    read: NonNullable<typeof preflight>['appsRead']
+  ) => {
+    if (read.source === 'error') {
+      return `${label}: 오류 (${read.errorCode || 'unknown'})`;
+    }
+    if (read.source === 'cache-fallback') {
+      return `${label}: 캐시 ${read.count ?? 0}건`;
+    }
+    return `${label}: 서버 ${read.count ?? 0}건`;
+  };
 
   return (
     <section
@@ -118,7 +127,7 @@ export function SyncDiagnosticBanner({
               {summaryHeadline}
             </p>
             <p className="text-[11px] leading-relaxed text-[#56423d]">
-              추정 원인: <strong className="text-[#92361e]">{primaryCauseHint}</strong>
+              진단 요약: <strong className="text-[#92361e]">{primaryCauseHint}</strong>
             </p>
           </div>
         </div>
@@ -166,25 +175,29 @@ export function SyncDiagnosticBanner({
       {/* Environment & Identity Snapshot Grid */}
       <div className="grid grid-cols-1 gap-x-6 gap-y-2 px-4 py-2.5 text-[11px] sm:grid-cols-3">
         <div className="min-w-0 space-y-0.5">
-          <span className="block font-mono text-[10px] text-[#8a726c]">AUTH ACCOUNT</span>
+          <span className="block font-mono text-[10px] text-[#8a726c]">AUTH &amp; ID TOKEN</span>
           <p className="truncate font-mono text-[#1c1b19]">
             {env.email || '미로그인'}
           </p>
           <p className="text-[10px] text-[#56423d]">
-            이메일 인증: {env.emailVerified ? '완료' : '미인증'} · 최고 관리자:{' '}
+            인증: {env.emailVerified ? '완료' : '미인증'} · 최고 관리자:{' '}
             {env.isAdmin ? '일치' : '불일치'}
+            {preflight
+              ? ` · 토큰갱신: ${preflight.tokenClaims.refreshed ? '성공' : '캐시'}`
+              : ''}
           </p>
         </div>
 
         <div className="min-w-0 space-y-0.5">
-          <span className="block font-mono text-[10px] text-[#8a726c]">HOST ENVIRONMENT</span>
+          <span className="block font-mono text-[10px] text-[#8a726c]">
+            HOST &amp; PREFLIGHT
+          </span>
           <p className="truncate font-mono text-[#1c1b19]">{env.hostname || 'unknown'}</p>
-          <p
-            className={`text-[10px] ${
-              env.isPotentiallyStaleHost ? 'font-semibold text-[#92361e]' : 'text-[#56423d]'
-            }`}
-          >
+          <p className="text-[10px] tabular-nums text-[#56423d]">
             {env.environmentLabel}
+            {preflight
+              ? ` · 스키마 위반 ${preflight.schemaPreflight.failedCount}/${preflight.schemaPreflight.checkedCount}건`
+              : ''}
           </p>
         </div>
 
@@ -192,9 +205,27 @@ export function SyncDiagnosticBanner({
           <span className="block font-mono text-[10px] text-[#8a726c]">FIRESTORE TARGET</span>
           <p className="truncate font-mono text-[#1c1b19]">{env.projectId}</p>
           <p className="truncate font-mono text-[10px] tabular-nums text-[#56423d]">
-            DB: {env.databaseId} · {env.clientBuildTag}
+            {preflight
+              ? `${fmtReadBadge('/apps', preflight.appsRead)} · ${fmtReadBadge('/showcase', preflight.showcaseRead)}`
+              : `DB: ${env.databaseId} · ${env.clientBuildTag}`}
           </p>
         </div>
+      </div>
+
+      {/* Build Tag & Named DB Reference Line */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-[#f2ded9] px-4 py-1.5 font-mono text-[10px] tabular-nums text-[#8a726c]">
+        <span>BUILD: {env.clientBuildTag}</span>
+        <span aria-hidden="true">·</span>
+        <span className="truncate">DB: {env.databaseId}</span>
+        {preflight?.tokenClaims.claimEmail !== undefined && preflight.tokenClaims.claimEmail !== null && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>
+              CLAIM: {preflight.tokenClaims.claimEmail} (verified=
+              {String(preflight.tokenClaims.claimEmailVerified)})
+            </span>
+          </>
+        )}
       </div>
 
       {/* Per-App Failure Breakdown */}
@@ -224,15 +255,22 @@ export function SyncDiagnosticBanner({
                       {item.label} → {item.path}
                     </span>
                     <span className="text-[10px] tabular-nums text-[#56423d]">
-                      op: {item.operationType} · code: {item.errorCode} · 서버 문서:{' '}
-                      {item.serverDocExists === null
-                        ? '미확인'
-                        : item.serverDocExists
-                          ? '존재함'
-                          : '없음'}
+                      op: {item.operationType} · code: {item.errorCode} · 서버조회:{' '}
+                      {item.serverReadStatus === 'error'
+                        ? '거부됨'
+                        : item.serverDocExists === null
+                          ? '미확인'
+                          : item.serverDocExists
+                            ? '존재함'
+                            : '없음'}
                     </span>
                   </div>
                   <p className="text-[#56423d] break-words">{item.probableCause}</p>
+                  {item.schemaViolations && item.schemaViolations.length > 0 && (
+                    <p className="font-mono text-[10px] text-[#92361e] break-all">
+                      스키마 위반: {item.schemaViolations.join(', ')}
+                    </p>
+                  )}
                   <p className="font-mono text-[10px] text-[#8a726c] break-all">
                     원본 오류: {item.rawMessage}
                   </p>

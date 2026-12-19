@@ -293,6 +293,40 @@ export function subscribePrivateApps(
 
 export type SyncStage = 'local' | 'seed' | 'patch' | 'showcase' | 'list';
 
+export interface TokenClaimSnapshot {
+  claimEmail: string | null;
+  claimEmailVerified: boolean | null;
+  refreshed: boolean;
+  authTime: string | null;
+  error: string | null;
+}
+
+export interface CollectionReadStatus {
+  source: 'server' | 'cache-fallback' | 'error';
+  count: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+export interface SchemaPreflightIssue {
+  appId: string;
+  collection: 'apps' | 'showcase';
+  violations: string[];
+}
+
+export interface SchemaPreflightSummary {
+  checkedCount: number;
+  failedCount: number;
+  issues: SchemaPreflightIssue[];
+}
+
+export interface SyncPreflightDiagnostics {
+  tokenClaims: TokenClaimSnapshot;
+  appsRead: CollectionReadStatus;
+  showcaseRead: CollectionReadStatus;
+  schemaPreflight: SchemaPreflightSummary;
+}
+
 export interface SyncErrorDetail {
   appId: string;
   stage: SyncStage;
@@ -303,6 +337,8 @@ export interface SyncErrorDetail {
   rawMessage: string;
   probableCause: string;
   serverDocExists: boolean | null;
+  serverReadStatus?: 'server' | 'error' | null;
+  schemaViolations?: string[];
 }
 
 export interface SyncEnvironmentSnapshot {
@@ -327,6 +363,236 @@ export interface SyncReport {
   errors: string[];
   errorDetails: SyncErrorDetail[];
   environment: SyncEnvironmentSnapshot;
+  preflight?: SyncPreflightDiagnostics;
+}
+
+const SHOWCASE_REQUIRED_KEYS = [
+  'id',
+  'number',
+  'name',
+  'filterGroup',
+  'builder',
+  'creator',
+  'theme',
+  'summary',
+  'purpose',
+  'ownerUid',
+  'createdAt',
+  'syncedAt',
+] as const;
+
+const SHOWCASE_ALLOWED_KEYS = new Set<string>([
+  'id',
+  'number',
+  'name',
+  'category',
+  'filterGroup',
+  'builder',
+  'creator',
+  'type',
+  'status',
+  'theme',
+  'visualLabel',
+  'visualCaption',
+  'summary',
+  'purpose',
+  'highlights',
+  'tags',
+  'tools',
+  'link',
+  'pendingUrl',
+  'linkNote',
+  'startedAt',
+  'updatedAt',
+  'screenshots',
+  'ownerUid',
+  'createdAt',
+  'syncedAt',
+]);
+
+const PRIVATE_REQUIRED_KEYS = [
+  ...SHOWCASE_REQUIRED_KEYS,
+  'isPublished',
+] as const;
+
+const PRIVATE_ALLOWED_KEYS = new Set<string>([
+  ...SHOWCASE_ALLOWED_KEYS,
+  'publishPlatform',
+  'aiStudioAccount',
+  'githubAccount',
+  'vercelAccount',
+  'firebaseAccount',
+  'googleAccount',
+  'phoneNumber',
+  'githubRepo',
+  'vercelProject',
+  'firebaseProjectId',
+  'architectureNote',
+  'safetyOrCheckNote',
+  'isPublished',
+]);
+
+const SHOT_ALLOWED_KEYS = new Set<string>(['id', 'dataUrl', 'label', 'caption', 'layout']);
+const VALID_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+const SAFE_HTTP_REGEX = /^https?:\/\/.*/;
+const SAFE_DATA_IMG_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,.*/;
+const VALID_FILTER_GROUPS = new Set(['웹 앱', 'Windows 앱', '주니어 빌더']);
+const VALID_BUILDERS = new Set([
+  '수석 빌더 (Lead Builder)',
+  '주니어 빌더 (Junior Builder)',
+  '함께 제작 (Lead & Junior)',
+]);
+const VALID_CREATORS = new Set(['me', 'junior', 'together']);
+const VALID_THEMES = new Set(['study', 'market', 'zami', 'pdf', 'edu', 'family']);
+const VALID_SHOT_LAYOUTS = new Set(['card', 'tall-mobile', 'tall-desktop']);
+
+export function validatePayloadAgainstRules(
+  collectionName: 'apps' | 'showcase',
+  appId: string,
+  payload: Record<string, unknown>
+): string[] {
+  const violations: string[] = [];
+  const required = collectionName === 'apps' ? PRIVATE_REQUIRED_KEYS : SHOWCASE_REQUIRED_KEYS;
+  const allowed = collectionName === 'apps' ? PRIVATE_ALLOWED_KEYS : SHOWCASE_ALLOWED_KEYS;
+
+  if (!VALID_ID_REGEX.test(appId) || appId.length < 1 || appId.length > 128) {
+    violations.push(`docId(${appId})`);
+  }
+
+  for (const key of required) {
+    if (!(key in payload)) violations.push(`missing:${key}`);
+  }
+  for (const key of Object.keys(payload)) {
+    if (!allowed.has(key)) violations.push(`disallowed:${key}`);
+  }
+
+  const checkStr = (field: string, minLen: number, maxLen: number, isReq: boolean) => {
+    if (!(field in payload)) {
+      if (isReq) violations.push(`missing:${field}`);
+      return;
+    }
+    const val = payload[field];
+    if (typeof val !== 'string') {
+      violations.push(`type:${field}(expected string)`);
+      return;
+    }
+    if (val.length < minLen || val.length > maxLen) {
+      violations.push(`len:${field}(${val.length}, allowed ${minLen}..${maxLen})`);
+    }
+  };
+
+  const checkSafeUrl = (field: string, maxLen: number) => {
+    if (!(field in payload) || payload[field] === '') return;
+    const val = payload[field];
+    if (typeof val !== 'string' || val.length > maxLen || !SAFE_HTTP_REGEX.test(val)) {
+      violations.push(`url:${field}`);
+    }
+  };
+
+  const checkStrList = (field: string, maxItems: number) => {
+    if (!(field in payload)) return;
+    const val = payload[field];
+    if (!Array.isArray(val) || val.length > maxItems) {
+      violations.push(`list:${field}(max ${maxItems})`);
+      return;
+    }
+    if (val.length > 0 && typeof val[0] !== 'string') {
+      violations.push(`listType:${field}[0]`);
+    }
+  };
+
+  checkStr('id', 1, 128, true);
+  if (payload.id !== appId) violations.push(`mismatch:id(${String(payload.id)}!=${appId})`);
+  checkStr('number', 1, 16, true);
+  checkStr('name', 1, 120, true);
+  checkStr('category', 0, 60, false);
+  if (!VALID_FILTER_GROUPS.has(String(payload.filterGroup ?? ''))) {
+    violations.push(`enum:filterGroup(${String(payload.filterGroup)})`);
+  }
+  if (!VALID_BUILDERS.has(String(payload.builder ?? ''))) {
+    violations.push(`enum:builder(${String(payload.builder)})`);
+  }
+  if (!VALID_CREATORS.has(String(payload.creator ?? ''))) {
+    violations.push(`enum:creator(${String(payload.creator)})`);
+  }
+  checkStr('type', 0, 80, false);
+  checkStr('status', 0, 100, false);
+  if (!VALID_THEMES.has(String(payload.theme ?? ''))) {
+    violations.push(`enum:theme(${String(payload.theme)})`);
+  }
+  checkStr('visualLabel', 0, 80, false);
+  checkStr('visualCaption', 0, 160, false);
+  checkStr('summary', 1, 2500, true);
+  checkStr('purpose', 0, 2500, true);
+  checkStrList('highlights', 10);
+  checkStrList('tags', 12);
+  checkStrList('tools', 15);
+  checkSafeUrl('link', 500);
+  checkSafeUrl('pendingUrl', 500);
+  checkStr('linkNote', 0, 200, false);
+  checkStr('startedAt', 0, 30, false);
+  checkStr('updatedAt', 0, 30, false);
+  checkStr('ownerUid', 1, 128, true);
+
+  if ('screenshots' in payload) {
+    const shots = payload.screenshots;
+    if (!Array.isArray(shots) || shots.length > 20) {
+      violations.push('list:screenshots(max 20)');
+    } else if (shots.length > 0) {
+      const s0 = shots[0];
+      if (!s0 || typeof s0 !== 'object') {
+        violations.push('type:screenshots[0]');
+      } else {
+        const obj = s0 as Record<string, unknown>;
+        for (const k of Object.keys(obj)) {
+          if (!SHOT_ALLOWED_KEYS.has(k)) violations.push(`disallowed:screenshots[0].${k}`);
+        }
+        if (typeof obj.id !== 'string' || obj.id.length < 1 || obj.id.length > 128) {
+          violations.push('invalid:screenshots[0].id');
+        }
+        if (typeof obj.dataUrl !== 'string' || obj.dataUrl.length > 700000) {
+          violations.push('invalid:screenshots[0].dataUrl(len)');
+        } else {
+          const u = obj.dataUrl;
+          const okLocal = u.startsWith('/') && !u.startsWith('//');
+          const okHttp = SAFE_HTTP_REGEX.test(u);
+          const okData = SAFE_DATA_IMG_REGEX.test(u);
+          if (!okLocal && !okHttp && !okData) {
+            violations.push('pattern:screenshots[0].dataUrl');
+          }
+        }
+        if ('label' in obj && (typeof obj.label !== 'string' || obj.label.length > 60)) {
+          violations.push('invalid:screenshots[0].label');
+        }
+        if ('caption' in obj && (typeof obj.caption !== 'string' || obj.caption.length > 300)) {
+          violations.push('invalid:screenshots[0].caption');
+        }
+        if ('layout' in obj && !VALID_SHOT_LAYOUTS.has(String(obj.layout))) {
+          violations.push(`enum:screenshots[0].layout(${String(obj.layout)})`);
+        }
+      }
+    }
+  }
+
+  if (collectionName === 'apps') {
+    checkStr('publishPlatform', 0, 80, false);
+    checkStr('aiStudioAccount', 0, 120, false);
+    checkStr('githubAccount', 0, 120, false);
+    checkStr('vercelAccount', 0, 120, false);
+    checkStr('firebaseAccount', 0, 120, false);
+    checkStr('googleAccount', 0, 120, false);
+    checkStr('phoneNumber', 0, 40, false);
+    checkStr('githubRepo', 0, 160, false);
+    checkStr('vercelProject', 0, 160, false);
+    checkStr('firebaseProjectId', 0, 128, false);
+    checkStr('architectureNote', 0, 4000, false);
+    checkStr('safetyOrCheckNote', 0, 500, false);
+    if (typeof payload.isPublished !== 'boolean') {
+      violations.push('type:isPublished(expected boolean)');
+    }
+  }
+
+  return violations;
 }
 
 export function buildSyncEnvironmentSnapshot(user: User | null): SyncEnvironmentSnapshot {
@@ -345,6 +611,45 @@ export function buildSyncEnvironmentSnapshot(user: User | null): SyncEnvironment
     clientBuildTag: CLIENT_BUILD_TAG,
     checkedAt: new Date().toISOString(),
   };
+}
+
+async function inspectIdTokenClaims(user: User): Promise<TokenClaimSnapshot> {
+  try {
+    const result = await user.getIdTokenResult(true);
+    return {
+      claimEmail: typeof result.claims.email === 'string' ? result.claims.email : null,
+      claimEmailVerified:
+        typeof result.claims.email_verified === 'boolean'
+          ? result.claims.email_verified
+          : null,
+      refreshed: true,
+      authTime: result.authTime || null,
+      error: null,
+    };
+  } catch (refreshErr) {
+    const refreshMsg = refreshErr instanceof Error ? refreshErr.message : String(refreshErr);
+    try {
+      const cached = await user.getIdTokenResult(false);
+      return {
+        claimEmail: typeof cached.claims.email === 'string' ? cached.claims.email : null,
+        claimEmailVerified:
+          typeof cached.claims.email_verified === 'boolean'
+            ? cached.claims.email_verified
+            : null,
+        refreshed: false,
+        authTime: cached.authTime || null,
+        error: `토큰 강제 갱신 실패 (캐시 사용): ${refreshMsg}`,
+      };
+    } catch (cacheErr) {
+      return {
+        claimEmail: null,
+        claimEmailVerified: null,
+        refreshed: false,
+        authTime: null,
+        error: cacheErr instanceof Error ? cacheErr.message : refreshMsg,
+      };
+    }
+  }
 }
 
 function isFirestoreTimestamp(val: unknown): val is Timestamp {
@@ -379,13 +684,78 @@ interface DualWritePlan {
   showcasePayload?: Record<string, unknown>;
 }
 
-async function getDocsPreferServer(
+async function readCollectionStrict(
   refOrQuery: Query<DocumentData>
-): Promise<QuerySnapshot<DocumentData>> {
+): Promise<{
+  snapshot: QuerySnapshot<DocumentData> | null;
+  status: CollectionReadStatus;
+}> {
   try {
-    return await getDocsFromServer(refOrQuery);
-  } catch {
-    return getDocs(refOrQuery);
+    const snap = await getDocsFromServer(refOrQuery);
+    return {
+      snapshot: snap,
+      status: {
+        source: 'server',
+        count: snap.size,
+        errorCode: null,
+        errorMessage: null,
+      },
+    };
+  } catch (serverErr) {
+    const code = extractFirestoreErrorCode(serverErr);
+    const msg = serverErr instanceof Error ? serverErr.message : String(serverErr);
+    // NEVER mask permission-denied with a silent empty local cache read
+    if (code === 'unavailable' || msg.toLowerCase().includes('offline')) {
+      try {
+        const cached = await getDocs(refOrQuery);
+        return {
+          snapshot: cached,
+          status: {
+            source: 'cache-fallback',
+            count: cached.size,
+            errorCode: code,
+            errorMessage: msg,
+          },
+        };
+      } catch {
+        // fall through to explicit error status
+      }
+    }
+    return {
+      snapshot: null,
+      status: {
+        source: 'error',
+        count: null,
+        errorCode: code,
+        errorMessage: msg,
+      },
+    };
+  }
+}
+
+async function readDocStrict(ref: DocumentReference): Promise<{
+  exists: boolean | null;
+  data?: Record<string, unknown>;
+  status: 'server' | 'error';
+  errorCode: string | null;
+  errorMessage: string | null;
+}> {
+  try {
+    const snap = await getDocFromServer(ref);
+    return {
+      exists: snap.exists(),
+      data: snap.exists() ? (snap.data() as Record<string, unknown>) : undefined,
+      status: 'server',
+      errorCode: null,
+      errorMessage: null,
+    };
+  } catch (err) {
+    return {
+      exists: null,
+      status: 'error',
+      errorCode: extractFirestoreErrorCode(err),
+      errorMessage: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
@@ -444,9 +814,12 @@ function diagnoseSyncFailure(params: {
   rawMessage: string;
   errorCode: string;
   user: User;
-  env: SyncEnvironmentSnapshot;
+  tokenClaims: TokenClaimSnapshot;
+  schemaViolations: string[];
+  appsRead: CollectionReadStatus;
   serverAppExists: boolean | null;
   serverAppData?: Record<string, unknown>;
+  serverAppReadError?: string | null;
   serverShowcaseExists: boolean | null;
 }): string {
   const {
@@ -455,9 +828,12 @@ function diagnoseSyncFailure(params: {
     rawMessage,
     errorCode,
     user,
-    env,
+    tokenClaims,
+    schemaViolations,
+    appsRead,
     serverAppExists,
     serverAppData,
+    serverAppReadError,
     serverShowcaseExists,
   } = params;
 
@@ -465,12 +841,28 @@ function diagnoseSyncFailure(params: {
     return '네트워크 연결이 불안정하거나 Firestore 서버에 닿지 못했습니다. 연결 확인 후 다시 동기화를 눌러 주세요.';
   }
 
-  if (!user.emailVerified) {
-    return 'Google 계정의 이메일 인증(emailVerified)이 확인되지 않아 Firestore 보안 규칙에서 차단되었습니다.';
+  if (!user.emailVerified || tokenClaims.claimEmailVerified === false) {
+    return `ID 토큰의 이메일 인증 클레임(email_verified=${String(tokenClaims.claimEmailVerified)})이 true가 아니어서 Firestore 보안 규칙에서 차단되었습니다. 로그아웃 후 다시 로그인해 주세요.`;
   }
 
-  if (!isAdminUser(user)) {
-    return `현재 로그인 계정(${user.email || '알 수 없음'})이 최고 관리자(${ADMIN_EMAIL})가 아니어서 쓰기 권한이 거부되었습니다.`;
+  if (
+    !isAdminUser(user) ||
+    (tokenClaims.claimEmail &&
+      tokenClaims.claimEmail.trim().toLowerCase() !== ADMIN_EMAIL.toLowerCase())
+  ) {
+    return `ID 토큰 이메일(${tokenClaims.claimEmail || user.email || '알 수 없음'})이 최고 관리자(${ADMIN_EMAIL})와 일치하지 않아 쓰기 권한이 거부되었습니다.`;
+  }
+
+  if (schemaViolations.length > 0) {
+    return `페이로드 스키마 사전 검증 위반이 발견되었습니다: ${schemaViolations.slice(0, 4).join(', ')}`;
+  }
+
+  if (appsRead.source === 'error' && appsRead.errorCode === 'permission-denied') {
+    return `최고 관리자(${ADMIN_EMAIL}) 토큰은 정상이지만 서버에서 /apps 목록 조회(list) 자체가 거부되었습니다. 대상 DB(${FIRESTORE_DATABASE_ID})에 최신 보안 규칙이 배포되었는지 확인해 주세요.`;
+  }
+
+  if (failedPath.startsWith('apps/') && serverAppExists === null && serverAppReadError) {
+    return `/apps/${cleanId} 단건 조회(get)도 거부되었습니다(${serverAppReadError}). 대상 DB(${FIRESTORE_DATABASE_ID})의 보안 규칙 적용 상태나 재배포 여부를 확인해 주세요.`;
   }
 
   if (failedPath.startsWith('apps/') && serverAppExists && serverAppData) {
@@ -483,14 +875,14 @@ function diagnoseSyncFailure(params: {
   }
 
   if (failedPath.startsWith('showcase/') && serverShowcaseExists && serverAppExists === false) {
-    return `/apps/${cleanId} 문서가 서버에 없어 /showcase/${cleanId} 원자적 연계 규칙(exists)에 의해 거부되었습니다.`;
+    return `/apps/${cleanId} 문서가 서버에 없어 /showcase/${cleanId} 연계 규칙(exists)에 의해 거부되었습니다.`;
   }
 
-  if (env.isPotentiallyStaleHost) {
-    return `현재 구버전 배포 URL(${env.hostname})에서 이전 클라이언트가 실행 중일 수 있습니다. AI Studio 개발 미리보기에서 열거나 최신 버전을 다시 Publish·배포한 뒤 시도해 주세요.`;
+  if (failedPath.startsWith('apps/') && serverAppExists === false) {
+    return `ID 토큰 클레임(${tokenClaims.claimEmail || ADMIN_EMAIL}, verified=${String(tokenClaims.claimEmailVerified)})과 스키마 사전 검증은 모두 통과했지만 서버가 ${failedPath} 생성(create)을 거부했습니다. 대상 DB(${FIRESTORE_DATABASE_ID})의 실제 배포 규칙과 로컬 규칙 일치 여부를 확인해 주세요.`;
   }
 
-  return `Firestore 보안 규칙이 ${failedPath} 쓰기 요청을 거부했습니다. 로그인 계정(${ADMIN_EMAIL}), 최신 규칙 배포, 그리고 필드 스키마를 확인해 주세요.`;
+  return `Firestore 보안 규칙이 ${failedPath} 쓰기 요청을 거부했습니다. ID 토큰 클레임·스키마·최신 규칙 배포 상태를 함께 확인해 주세요.`;
 }
 
 let inFlightSyncPromise: Promise<SyncReport> | null = null;
@@ -520,6 +912,14 @@ export async function syncAndRecoverAppsOnLogin(user: User): Promise<SyncReport>
 
 async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
   const env = buildSyncEnvironmentSnapshot(user);
+  const tokenClaims = await inspectIdTokenClaims(user);
+
+  const emptyPreflight: SyncPreflightDiagnostics = {
+    tokenClaims,
+    appsRead: { source: 'error', count: null, errorCode: null, errorMessage: null },
+    showcaseRead: { source: 'error', count: null, errorCode: null, errorMessage: null },
+    schemaPreflight: { checkedCount: 0, failedCount: 0, issues: [] },
+  };
 
   if (!isAdminUser(user)) {
     return {
@@ -529,31 +929,91 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
       errors: [],
       errorDetails: [],
       environment: env,
+      preflight: emptyPreflight,
     };
   }
 
-  let existingAppsSnap;
-  try {
-    existingAppsSnap = await getDocsPreferServer(collection(db, 'apps'));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'apps');
-  }
+  // Strict server reads: do NOT silently swallow permission-denied into an empty local cache
+  const [appsReadResult, showcaseReadResult] = await Promise.all([
+    readCollectionStrict(collection(db, 'apps')),
+    readCollectionStrict(collection(db, 'showcase')),
+  ]);
 
-  let existingShowcaseSnap;
-  try {
-    existingShowcaseSnap = await getDocsPreferServer(collection(db, 'showcase'));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'showcase');
+  const preflight: SyncPreflightDiagnostics = {
+    tokenClaims,
+    appsRead: appsReadResult.status,
+    showcaseRead: showcaseReadResult.status,
+    schemaPreflight: { checkedCount: 0, failedCount: 0, issues: [] },
+  };
+
+  const errors: string[] = [];
+  const errorDetails: SyncErrorDetail[] = [];
+
+  if (!appsReadResult.snapshot) {
+    const rawMsg = appsReadResult.status.errorMessage || 'Missing or insufficient permissions.';
+    const errorCode = appsReadResult.status.errorCode || 'permission-denied';
+    const probableCause = diagnoseSyncFailure({
+      cleanId: 'apps',
+      failedPath: 'apps',
+      rawMessage: rawMsg,
+      errorCode,
+      user,
+      tokenClaims,
+      schemaViolations: [],
+      appsRead: appsReadResult.status,
+      serverAppExists: null,
+      serverShowcaseExists: null,
+    });
+    errors.push(`list/apps: ${rawMsg}`);
+    errorDetails.push({
+      appId: 'apps',
+      stage: 'list',
+      label: 'list/apps',
+      path: 'apps',
+      operationType: OperationType.LIST,
+      errorCode,
+      rawMessage: rawMsg,
+      probableCause,
+      serverDocExists: null,
+      serverReadStatus: 'error',
+    });
+    return {
+      recoveredFromLocal: 0,
+      seededDefaults: 0,
+      patchedMetadata: 0,
+      errors,
+      errorDetails,
+      environment: env,
+      preflight,
+    };
   }
 
   const existingAppsMap = new Map<string, Record<string, unknown>>();
-  for (const d of existingAppsSnap.docs) {
+  for (const d of appsReadResult.snapshot.docs) {
     existingAppsMap.set(d.id, d.data() as Record<string, unknown>);
   }
 
   const existingShowcaseMap = new Map<string, Record<string, unknown>>();
-  for (const d of existingShowcaseSnap.docs) {
-    existingShowcaseMap.set(d.id, d.data() as Record<string, unknown>);
+  if (showcaseReadResult.snapshot) {
+    for (const d of showcaseReadResult.snapshot.docs) {
+      existingShowcaseMap.set(d.id, d.data() as Record<string, unknown>);
+    }
+  } else {
+    const rawMsg = showcaseReadResult.status.errorMessage || 'Missing or insufficient permissions.';
+    const errorCode = showcaseReadResult.status.errorCode || 'unknown';
+    errors.push(`list/showcase: ${rawMsg}`);
+    errorDetails.push({
+      appId: 'showcase',
+      stage: 'list',
+      label: 'list/showcase',
+      path: 'showcase',
+      operationType: OperationType.LIST,
+      errorCode,
+      rawMessage: rawMsg,
+      probableCause: `공개 전시관(/showcase) 목록 조회가 실패했습니다 (${rawMsg}).`,
+      serverDocExists: null,
+      serverReadStatus: 'error',
+    });
   }
 
   const localRecovered = readRecoveryLocalProjects();
@@ -561,77 +1021,92 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
   let recoveredFromLocal = 0;
   let seededDefaults = 0;
   let patchedMetadata = 0;
-  const errors: string[] = [];
-  const errorDetails: SyncErrorDetail[] = [];
 
-  // Helper to commit a single project across /apps and /showcase with server-doc reconciliation retry
+  // Helper to validate payload preflight, commit across /apps & /showcase, and accurately diagnose failures
   const commitProjectPlan = async (
     stage: SyncStage,
     label: string,
     plan: DualWritePlan
   ): Promise<boolean> => {
+    const violations: string[] = [];
+    if (plan.privatePayload) {
+      preflight.schemaPreflight.checkedCount += 1;
+      const privViol = validatePayloadAgainstRules('apps', plan.cleanId, plan.privatePayload);
+      if (privViol.length > 0) {
+        preflight.schemaPreflight.failedCount += 1;
+        preflight.schemaPreflight.issues.push({
+          appId: plan.cleanId,
+          collection: 'apps',
+          violations: privViol,
+        });
+        violations.push(...privViol.map((v) => `apps:${v}`));
+      }
+    }
+    if (plan.showcaseAction === 'set' && plan.showcasePayload) {
+      preflight.schemaPreflight.checkedCount += 1;
+      const pubViol = validatePayloadAgainstRules('showcase', plan.cleanId, plan.showcasePayload);
+      if (pubViol.length > 0) {
+        preflight.schemaPreflight.failedCount += 1;
+        preflight.schemaPreflight.issues.push({
+          appId: plan.cleanId,
+          collection: 'showcase',
+          violations: pubViol,
+        });
+        violations.push(...pubViol.map((v) => `showcase:${v}`));
+      }
+    }
+
     try {
       await commitDualWrite(plan);
       return true;
     } catch (firstErr) {
       let finalErr: unknown = firstErr;
-      let serverAppExists: boolean | null = null;
-      let serverAppData: Record<string, unknown> | undefined;
-      let serverShowcaseExists: boolean | null = null;
 
-      // Re-inspect server documents to resolve race conditions or stale cache metadata
-      try {
-        const [freshAppSnap, freshShowcaseSnap] = await Promise.all([
-          getDocPreferServer(doc(db, 'apps', plan.cleanId)),
-          getDocPreferServer(doc(db, 'showcase', plan.cleanId)),
-        ]);
-        serverAppExists = freshAppSnap.exists();
-        serverAppData = freshAppSnap.exists()
-          ? (freshAppSnap.data() as Record<string, unknown>)
-          : undefined;
-        serverShowcaseExists = freshShowcaseSnap.exists();
+      // Re-inspect server documents STRICTLY (never mask permission-denied as serverExists=false)
+      const [freshAppRead, freshShowcaseRead] = await Promise.all([
+        readDocStrict(doc(db, 'apps', plan.cleanId)),
+        readDocStrict(doc(db, 'showcase', plan.cleanId)),
+      ]);
 
-        if (plan.sourceProject && (serverAppExists || serverShowcaseExists)) {
-          const syncedAtRetry = serverTimestamp();
-          const retryAppsMeta = resolveDocMeta(serverAppData, user.uid);
-          const freshShowcaseData = freshShowcaseSnap.exists()
-            ? (freshShowcaseSnap.data() as Record<string, unknown>)
-            : undefined;
-          const retryShowcaseMeta = resolveDocMeta(freshShowcaseData, user.uid);
-          const retryPlan: DualWritePlan = {
-            cleanId: plan.cleanId,
-            sourceProject: plan.sourceProject,
-            privatePayload: plan.privatePayload
-              ? toPrivateAppPayload(
+      const serverAppExists = freshAppRead.exists;
+      const serverAppData = freshAppRead.data;
+      const serverShowcaseExists = freshShowcaseRead.exists;
+
+      if (plan.sourceProject && (serverAppExists === true || serverShowcaseExists === true)) {
+        const syncedAtRetry = serverTimestamp();
+        const retryAppsMeta = resolveDocMeta(serverAppData, user.uid);
+        const retryShowcaseMeta = resolveDocMeta(freshShowcaseRead.data, user.uid);
+        const retryPlan: DualWritePlan = {
+          cleanId: plan.cleanId,
+          sourceProject: plan.sourceProject,
+          privatePayload: plan.privatePayload
+            ? toPrivateAppPayload(
+                plan.sourceProject,
+                retryAppsMeta.ownerUid,
+                retryAppsMeta.createdAt,
+                syncedAtRetry
+              )
+            : undefined,
+          showcaseAction: plan.showcaseAction,
+          showcasePayload:
+            plan.showcaseAction === 'set'
+              ? toShowcasePayload(
                   plan.sourceProject,
-                  retryAppsMeta.ownerUid,
-                  retryAppsMeta.createdAt,
+                  retryShowcaseMeta.ownerUid,
+                  retryShowcaseMeta.createdAt,
                   syncedAtRetry
                 )
               : undefined,
-            showcaseAction: plan.showcaseAction,
-            showcasePayload:
-              plan.showcaseAction === 'set'
-                ? toShowcasePayload(
-                    plan.sourceProject,
-                    retryShowcaseMeta.ownerUid,
-                    retryShowcaseMeta.createdAt,
-                    syncedAtRetry
-                  )
-                : undefined,
-          };
+        };
 
-          try {
-            await commitDualWrite(retryPlan);
-            if (serverAppData) existingAppsMap.set(plan.cleanId, serverAppData);
-            if (freshShowcaseData) existingShowcaseMap.set(plan.cleanId, freshShowcaseData);
-            return true;
-          } catch (retryErr) {
-            finalErr = retryErr;
-          }
+        try {
+          await commitDualWrite(retryPlan);
+          if (serverAppData) existingAppsMap.set(plan.cleanId, serverAppData);
+          if (freshShowcaseRead.data) existingShowcaseMap.set(plan.cleanId, freshShowcaseRead.data);
+          return true;
+        } catch (retryErr) {
+          finalErr = retryErr;
         }
-      } catch {
-        // Ignore diagnostic read failure and report original write error
       }
 
       const rawMsg = finalErr instanceof Error ? finalErr.message : String(finalErr);
@@ -643,15 +1118,19 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
           : `showcase/${plan.cleanId}`;
       const cleanRawMsg = pathMatch ? pathMatch[3] : rawMsg;
       const errorCode = extractFirestoreErrorCode(finalErr);
+      const isShowcasePath = failedPath.startsWith('showcase/');
       const probableCause = diagnoseSyncFailure({
         cleanId: plan.cleanId,
         failedPath,
         rawMessage: cleanRawMsg,
         errorCode,
         user,
-        env,
+        tokenClaims,
+        schemaViolations: violations,
+        appsRead: appsReadResult.status,
         serverAppExists,
         serverAppData,
+        serverAppReadError: freshAppRead.errorMessage,
         serverShowcaseExists,
       });
 
@@ -662,13 +1141,16 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
         stage,
         label,
         path: failedPath,
-        operationType: serverAppExists ? OperationType.UPDATE : OperationType.CREATE,
+        operationType:
+          (isShowcasePath ? serverShowcaseExists : serverAppExists) === true
+            ? OperationType.UPDATE
+            : OperationType.CREATE,
         errorCode,
         rawMessage: cleanRawMsg,
         probableCause,
-        serverDocExists: failedPath.startsWith('showcase/')
-          ? serverShowcaseExists
-          : serverAppExists,
+        serverDocExists: isShowcasePath ? serverShowcaseExists : serverAppExists,
+        serverReadStatus: isShowcasePath ? freshShowcaseRead.status : freshAppRead.status,
+        schemaViolations: violations.length > 0 ? violations : undefined,
       });
       return false;
     }
@@ -1270,6 +1752,7 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
     errors,
     errorDetails,
     environment: env,
+    preflight,
   };
 }
 
@@ -1280,6 +1763,7 @@ export function buildSyncDiagnosticReportText(params: {
   consoleError: string | null;
 }): string {
   const env = params.syncReport?.environment ?? buildSyncEnvironmentSnapshot(params.user);
+  const preflight = params.syncReport?.preflight;
   const lines = [
     '[Family Maker Book — 관리 콘솔 동기화 오류 진단 리포트]',
     `- 확인 시각: ${env.checkedAt}`,
@@ -1288,6 +1772,23 @@ export function buildSyncDiagnosticReportText(params: {
     `- 로그인 계정: ${env.email || '없음'} (UID: ${env.uid || '없음'}, 이메일인증: ${env.emailVerified ? '완료' : '미인증'}, 최고관리자: ${env.isAdmin ? '예' : '아니오'})`,
     `- Firebase 프로젝트 / DB: ${env.projectId} / ${env.databaseId}`,
   ];
+
+  if (preflight) {
+    const tc = preflight.tokenClaims;
+    lines.push(
+      `- ID 토큰 클레임: email=${tc.claimEmail || '없음'} | email_verified=${String(tc.claimEmailVerified)} | refreshed=${tc.refreshed ? '예' : '아니오'}${tc.error ? ` | error=${tc.error}` : ''}`
+    );
+    const fmtRead = (r: CollectionReadStatus) =>
+      r.source === 'error'
+        ? `오류(${r.errorCode || 'unknown'}: ${r.errorMessage || '권한 거부'})`
+        : `${r.count ?? 0}건 (${r.source})`;
+    lines.push(
+      `- 서버 읽기 진단: /apps=${fmtRead(preflight.appsRead)} | /showcase=${fmtRead(preflight.showcaseRead)}`
+    );
+    lines.push(
+      `- 스키마 사전 검증: 검사 ${preflight.schemaPreflight.checkedCount}건 | 위반 ${preflight.schemaPreflight.failedCount}건${preflight.schemaPreflight.issues.length > 0 ? ` (${preflight.schemaPreflight.issues.slice(0, 3).map((i) => `${i.collection}/${i.appId}:${i.violations.join('|')}`).join('; ')})` : ''}`
+    );
+  }
 
   if (params.consoleError) {
     lines.push(`- 작업 오류: ${params.consoleError}`);
@@ -1298,8 +1799,12 @@ export function buildSyncDiagnosticReportText(params: {
   if (params.syncReport && params.syncReport.errorDetails.length > 0) {
     lines.push(`- 실패 건수: ${params.syncReport.errorDetails.length}건`);
     for (const item of params.syncReport.errorDetails) {
+      const schemaPart =
+        item.schemaViolations && item.schemaViolations.length > 0
+          ? ` | schemaViolations=${item.schemaViolations.join(',')}`
+          : '';
       lines.push(
-        `  * [${item.label}] path=${item.path} | op=${item.operationType} | code=${item.errorCode} | serverExists=${item.serverDocExists === null ? 'unknown' : String(item.serverDocExists)} | msg=${item.rawMessage} | cause=${item.probableCause}`
+        `  * [${item.label}] path=${item.path} | op=${item.operationType} | code=${item.errorCode} | serverRead=${item.serverReadStatus || 'unknown'} | serverExists=${item.serverDocExists === null ? 'unknown' : String(item.serverDocExists)}${schemaPart} | msg=${item.rawMessage} | cause=${item.probableCause}`
       );
     }
   }

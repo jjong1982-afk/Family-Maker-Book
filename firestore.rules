@@ -50,7 +50,7 @@ service cloud.firestore {
 
     function isSafeShotUrl(u) {
       return u is string && u.size() <= 700000 &&
-        ((u.matches('^/.*') && !u.matches('^//.*') && !u.matches('.*\\.\\..*')) ||
+        ((u.matches('^/.*') && !u.matches('^//.*') && !u.matches('.*\\.\\..*') && !u.matches('.*\\\\.*')) ||
           u.matches('^https?://[^\\s]+$') ||
           u.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$'));
     }
@@ -180,10 +180,10 @@ service cloud.firestore {
     }
 
     function preservesOwnerAndCreatedAt(d, prev) {
-      return (prev.get('ownerUid', '') == '' || !(prev.ownerUid is string) || d.ownerUid == prev.ownerUid) &&
-        ((!(prev.get('createdAt', null) is timestamp))
-          ? d.createdAt == request.time
-          : d.createdAt == prev.createdAt);
+      return (prev.get('ownerUid', '') == '' || d.ownerUid == prev.get('ownerUid', '')) &&
+        (prev.get('createdAt', null) is timestamp
+          ? d.createdAt == prev.createdAt
+          : d.createdAt == request.time);
     }
 
     // --- Collection: /showcase (Public Visitor Exhibition, NO PII) ---
@@ -197,18 +197,13 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time &&
         request.resource.data.syncedAt == request.time &&
         isValidShowcaseApp(request.resource.data, appId) &&
-        (exists(/databases/$(database)/documents/apps/$(appId)) ||
-          existsAfter(/databases/$(database)/documents/apps/$(appId))) &&
         getAfter(/databases/$(database)/documents/apps/$(appId)).data.isPublished == true;
 
       allow update: if isValidId(appId) &&
         isAdmin() &&
         request.resource.data.syncedAt == request.time &&
         preservesOwnerAndCreatedAt(request.resource.data, resource.data) &&
-        showcaseKeysOnly(request.resource.data.diff(resource.data).affectedKeys()) &&
         isValidShowcaseApp(request.resource.data, appId) &&
-        (exists(/databases/$(database)/documents/apps/$(appId)) ||
-          existsAfter(/databases/$(database)/documents/apps/$(appId))) &&
         getAfter(/databases/$(database)/documents/apps/$(appId)).data.isPublished == true;
 
       allow delete: if isValidId(appId) && isAdmin();
@@ -216,10 +211,9 @@ service cloud.firestore {
 
     // --- Collection: /apps (Private Integrated Management Console Only) ---
     match /apps/{appId} {
-      allow get: if isValidId(appId) &&
-        (isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid));
+      allow get: if isValidId(appId) && isAdmin();
 
-      allow list: if isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin();
 
       allow create: if isValidId(appId) &&
         isAdmin() &&
@@ -232,7 +226,6 @@ service cloud.firestore {
         isAdmin() &&
         request.resource.data.syncedAt == request.time &&
         preservesOwnerAndCreatedAt(request.resource.data, resource.data) &&
-        privateKeysOnly(request.resource.data.diff(resource.data).affectedKeys()) &&
         isValidPrivateApp(request.resource.data, appId);
 
       allow delete: if isValidId(appId) && isAdmin();

@@ -638,6 +638,61 @@ export function AppMiniLogo({
         </span>
       );
 
+    case 'cool-trade':
+      return (
+        <span className={boxClass} aria-hidden="true">
+          <svg viewBox="0 0 40 40" className="h-full w-full">
+            <defs>
+              <linearGradient id="coolTradeBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#67e8f9" />
+                <stop offset="100%" stopColor="#14b8a6" />
+              </linearGradient>
+              <linearGradient id="coolTradeBag" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3b82f6" />
+                <stop offset="100%" stopColor="#1d4ed8" />
+              </linearGradient>
+              <linearGradient id="coolTradeArrow" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#bef264" />
+                <stop offset="100%" stopColor="#22c55e" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" fill="url(#coolTradeBg)" />
+            {/* Bag shadow */}
+            <ellipse cx="20" cy="30.5" rx="9" ry="2.2" fill="#0f766e" fillOpacity="0.28" />
+            {/* Bag handles */}
+            <path
+              d="M15.8 14.5v-2.2a4.2 4.2 0 0 1 8.4 0v2.2"
+              fill="none"
+              stroke="#e0f2fe"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            {/* Shopping bag body */}
+            <path
+              d="M12.2 14h15.6l1.4 14.2a2.2 2.2 0 0 1-2.2 2.4H13a2.2 2.2 0 0 1-2.2-2.4L12.2 14z"
+              fill="url(#coolTradeBag)"
+            />
+            {/* Circular exchange arrow */}
+            <path
+              d="M15.4 20.6a6.2 6.2 0 0 1 9.6-1.9l1.2-1.4v4.8h-4.7l1.3-1.5a3.5 3.5 0 0 0-5.1 1.1"
+              fill="none"
+              stroke="url(#coolTradeArrow)"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M25.6 24.4a6.2 6.2 0 0 1-9.6 1.9l-1.2 1.4v-4.8h4.7l-1.3 1.5a3.5 3.5 0 0 0 5.1-1.1"
+              fill="none"
+              stroke="url(#coolTradeArrow)"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      );
+
     default: {
       const fallbackBg =
         project.theme === 'zami'

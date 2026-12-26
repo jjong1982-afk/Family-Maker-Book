@@ -1290,7 +1290,8 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
       cleanId === 'quota-relay' ||
       cleanId === 'gogissalon-jeonju' ||
       cleanId === 'gogimill-junghwasan' ||
-      cleanId === 'moko-charge'
+      cleanId === 'moko-charge' ||
+      cleanId === 'cool-trade'
     ) {
       const normalized = normalizeManagedProject(existingRaw, cleanId);
       const rawShots = normalizeScreenshots(existingRaw.screenshots);
@@ -1709,6 +1710,29 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
           needsAppPatch = true;
           needsShowcasePatch = true;
         }
+      } else if (cleanId === 'cool-trade') {
+        const showcaseMissingLink = Boolean(
+          existingShowcaseDoc &&
+            (typeof existingShowcaseDoc.link !== 'string' || !existingShowcaseDoc.link.trim())
+        );
+        if (
+          !normalized.link ||
+          normalized.status !== defProj.status ||
+          normalized.linkNote !== defProj.linkNote ||
+          !normalized.architectureNote.includes('cooldeal-game.ai.studio') ||
+          showcaseMissingLink
+        ) {
+          nextPatched = {
+            ...nextPatched,
+            link: normalized.link || defProj.link,
+            linkNote: defProj.linkNote,
+            status: defProj.status,
+            architectureNote: defProj.architectureNote,
+            safetyOrCheckNote: defProj.safetyOrCheckNote,
+          };
+          needsAppPatch = true;
+          needsShowcasePatch = true;
+        }
       }
 
       const needsShowcaseCreate = nextPatched.isPublished !== false && !existingShowcaseDoc;
@@ -1783,7 +1807,6 @@ async function runSyncAndRecoverAppsInternal(user: User): Promise<SyncReport> {
       (item) =>
         item.path.startsWith('apps/') &&
         item.errorCode === 'permission-denied' &&
-        item.serverDocExists === false &&
         (!item.schemaViolations || item.schemaViolations.length === 0)
     );
 
@@ -2071,8 +2094,61 @@ export async function runWriteRuleDiagnosticProbe(
         '모든 개별 필드는 단독으로 통과했지만 전체 조합에서만 거부되었습니다(규칙 표현식 한도 또는 복합 조건 가능성).';
     }
   } else {
-    conclusion =
-      '/apps 최소·스크린샷·전체 필드 생성이 모두 정상 통과했습니다! 이제 상단의 "다시 동기화"를 눌러 17개 앱 동기화를 진행해 보세요.';
+    // 4. Verify /apps full-payload update (create -> get server createdAt -> setDoc update -> delete)
+    const updateRef = doc(db, 'apps', DIAG_PROBE_ID);
+    let updateProbe: WriteProbeResult;
+    try {
+      await setDoc(updateRef, fullPayload);
+      const createdSnap = await getDocFromServer(updateRef);
+      const serverMeta = resolveDocMeta(
+        createdSnap.exists() ? (createdSnap.data() as Record<string, unknown>) : undefined,
+        user.uid
+      );
+      const updatedPayload = toPrivateAppPayload(
+        {
+          ...refProject,
+          id: DIAG_PROBE_ID,
+          isPublished: false,
+          summary: `${refProject.summary} (update-probe)`.slice(0, 2500),
+          link: 'https://cooldeal-game.ai.studio/',
+        },
+        serverMeta.ownerUid,
+        serverMeta.createdAt,
+        serverTimestamp()
+      );
+      await setDoc(updateRef, updatedPayload);
+      updateProbe = {
+        id: 'apps-full-update',
+        label: '4) /apps 전체 필드 수정 (update)',
+        path: `apps/${DIAG_PROBE_ID}`,
+        status: 'pass',
+        cleanedUp: true,
+      };
+    } catch (updErr) {
+      updateProbe = {
+        id: 'apps-full-update',
+        label: '4) /apps 전체 필드 수정 (update)',
+        path: `apps/${DIAG_PROBE_ID}`,
+        status: 'fail',
+        errorCode: extractFirestoreErrorCode(updErr),
+        errorMessage: updErr instanceof Error ? updErr.message : String(updErr),
+      };
+    } finally {
+      try {
+        await deleteDoc(updateRef);
+      } catch {
+        // best-effort cleanup
+      }
+    }
+    probes.push(updateProbe);
+
+    if (updateProbe.status === 'fail') {
+      conclusion =
+        '/apps 생성(create)은 통과했지만 수정(update)만 거부되었습니다. 기존 문서의 ownerUid·createdAt 보존 조건 또는 update 보안 규칙을 확인해야 합니다.';
+    } else {
+      conclusion =
+        '/apps 최소·스크린샷·전체 필드 생성 및 수정(update)이 모두 정상 통과했습니다! 이제 상단의 "다시 동기화"를 눌러 전체 앱 동기화를 진행해 보세요.';
+    }
   }
 
   return { ranAt, trigger, conclusion, probes };

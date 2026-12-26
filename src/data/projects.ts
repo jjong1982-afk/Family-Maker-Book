@@ -1495,6 +1495,111 @@ export const INITIAL_PROJECTS: ManagedProject[] = [
       },
     ],
   },
+  {
+    id: 'cool-trade',
+    number: 'J-08',
+    name: '오늘도 쿨거래',
+    category: 'GAME · MARKET SIM',
+    filterGroup: '웹 앱',
+    builder: '주니어 빌더 (Junior Builder)',
+    creator: 'junior',
+    type: '모바일 스타일 엔드리스 중고거래 시뮬레이션',
+    status: '라이브 배포 중 · AI Studio 퍼블리시',
+    theme: 'market',
+    publishPlatform: 'AI Studio',
+    aiStudioAccount: 'imjisun723@gmail.com',
+    githubAccount: '',
+    vercelAccount: '',
+    firebaseAccount: '',
+    googleAccount: '',
+    phoneNumber: '',
+    githubRepo: '',
+    vercelProject: '',
+    firebaseProjectId: '',
+    architectureNote:
+      '주니어 빌더 제작 · AI Studio 계정: imjisun723@gmail.com · AI Studio 라이브 배포(https://cooldeal-game.ai.studio/) · Gemini 활용',
+    isPublished: true,
+    visualLabel: 'COOL TRADE',
+    visualCaption: '감별 · 네고 · 언박싱 · 리셀 엔드리스 거래 게임',
+    summary:
+      '중고거래의 감별, 네고, 택배 언박싱, 클레임, 수리, 재판매 전 과정을 직접 경험하는 모바일 스타일 엔드리스 시뮬레이션 앱입니다. 5,000개 중복 방지 매물 풀과 일일 시세·이벤트를 기반으로 UV 형광 마스크·확대 렌즈 감별, 타이밍 게이지 네고, 안전결제·계좌이체, 언박싱 손익 확인과 보관 공간·장비 업그레이드를 끊임없이 이어가며 1억+ 타이틀에 도전할 수 있습니다.',
+    purpose:
+      '일상 속 중고거래의 설렘과 진위 판별·협상의 긴장감을 가볍게 즐길 수 있도록 주니어 빌더가 직접 기획·제작했습니다. 정해진 마감이나 게임오버 없이 자신의 거래 안목과 장비를 성장시키며 자산 목표를 높여가는 루프에 초점을 맞췄습니다.',
+    highlights: [
+      '엔드리스 자산 성장 운영: 30일 마감이나 게임오버 없이 Day 1, 2, 3… 계속 진행되며, 자산 규모에 따라 100만 → 500만 → 1,000만 → 5,000만 → 1억+ 타이틀로 승급',
+      '5,000개 중복 방지 매물 풀 & 일일 시세: 15개 단위 피드(정상 8 / 가품·함정 7 비율, 100만 원+ 고가 매물 포함)가 중복 없이 랜덤 출현하고 소진 시 새 시드로 자동 로테이션되며 카테고리별 시세·이벤트 반영',
+      '감별 & 유료 판별 도구 4종: 확대/이동, UV 형광 마스크, 확대 렌즈로 단서를 찾고 UV 자외선 펜·시리얼 조회권·전문가 원격 감정·무게/자석 키트로 감정 신뢰도 향상',
+      '채팅 네고 & 결제 선택: 성향이 다른 판매자와 네고 타이밍 게이지(단서 언급·야간 네고 +5% 할인)로 가격을 협상하고 안전결제(예치금) 또는 계좌이체(현금)로 거래',
+      '택배 언박싱 · 클레임 · 수리 · 재판매: 수령 직후 등급(S급 민트 등)과 매입가·추정 시세·손익을 확인하고 보관함 입고 후 클레임·수리·리셀 진행',
+      '공간·장비 업그레이드 & 체력 회복: 보관 공간·촬영 스튜디오·감별 루페·무게/자석 키트를 강화하고 커피·디저트 휴식으로 HP와 집중력을 관리',
+    ],
+    tags: ['중고거래시뮬', '감별네고', '엔드리스', '모바일UI', '주니어빌더'],
+    tools: ['AI Studio', 'Gemini', 'React'],
+    link: 'https://cooldeal-game.ai.studio/',
+    linkNote: '라이브 서비스 접속 가능 (스크린샷 7장 보기)',
+    startedAt: '2026.12.25',
+    updatedAt: '2026.12.25',
+    safetyOrCheckNote:
+      'AI Studio 라이브 주소(cooldeal-game.ai.studio) 및 편집 스크린샷 7장 연결 완료 · AI Studio 계정(imjisun723) 비공개 /apps 격리',
+    screenshots: [
+      {
+        id: 'cool-trade-cover',
+        dataUrl: '/assets/aistudio/cool_trade_cover.webp',
+        label: '대표 미리보기',
+        caption:
+          '오늘도 쿨거래 핵심 화면 3종 — 감별 렌즈·판별 도구, 5,000개 중복방지 매물 피드, 채팅 네고 타이밍 게이지',
+        layout: 'card',
+      },
+      {
+        id: 'cool-trade-feed',
+        dataUrl: '/assets/aistudio/cool_trade_feed.webp',
+        label: '홈 매물 피드',
+        caption:
+          '엔드리스 Day 1 홈 피드 — 자산·매너온도(36.5°C)·HP·예치금, 오늘의 이벤트·카테고리 시세, 15/5,000 중복방지 매물 및 100만+ 필터',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'cool-trade-inspect',
+        dataUrl: '/assets/aistudio/cool_trade_inspect.webp',
+        label: '감별 · 판별 도구',
+        caption:
+          '감별 화면 — 확대 렌즈(1.0~2.0x)·UV 마스크와 단서 마커(1·2·3), 감정 신뢰도, 유료 판별 도구 4종(UV 펜·시리얼 조회권·원격 감정·무게/자석 키트)',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'cool-trade-chat',
+        dataUrl: '/assets/aistudio/cool_trade_chat.webp',
+        label: '채팅 네고 · 결제',
+        caption:
+          '판매자별 채팅 네고 — 네고 타이밍 게이지(쿨거래 존·야간 네고 보너스 +5% 할인) 및 안전결제(예치금)·계좌이체(현금) 확정',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'cool-trade-unbox',
+        dataUrl: '/assets/aistudio/cool_trade_unbox.webp',
+        label: '택배 언박싱',
+        caption:
+          '택배 언박싱 결과 — 안전결제 보호 여부, 등급(S급 민트), 매입가·추정 시세·손익(+₩114,000) 즉시 확인 및 보관함 입고',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'cool-trade-shop',
+        dataUrl: '/assets/aistudio/cool_trade_shop.webp',
+        label: '공간 · 장비 업글',
+        caption:
+          '내 물건 공간·장비 및 휴식 — HP 회복(커피·디저트)과 보관 공간·촬영 스튜디오·감별 루페·무게/자석 키트 업그레이드',
+        layout: 'tall-mobile',
+      },
+      {
+        id: 'cool-trade-start',
+        dataUrl: '/assets/aistudio/cool_trade_start.webp',
+        label: '시작 · 아바타',
+        caption:
+          '오늘도 쿨거래 시작 화면 — 6종 기본 아바타 선택과 닉네임(2~10자) 생성 후 바로 동네 중고거래 시작',
+        layout: 'tall-mobile',
+      },
+    ],
+  },
 ];
 
 export function inferCreator(builder: string, explicitCreator?: string): CreatorType {
